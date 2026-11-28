@@ -43,30 +43,37 @@ class FastMobLogo extends StatelessWidget {
           mark,
           if (showWordmark) ...[
             SizedBox(width: size * 0.22),
-            Text.rich(
-              TextSpan(
-                children: [
-                  const TextSpan(
-                    text: 'Fast',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
+            // Shrinks the wordmark instead of overflowing on narrow screens.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text.rich(
                   TextSpan(
-                    text: 'Mob',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: textColor.withValues(alpha: 0.92),
-                    ),
+                    children: [
+                      const TextSpan(
+                        text: 'Fast',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      TextSpan(
+                        text: 'Mob',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: textColor.withValues(alpha: 0.92),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              style: TextStyle(
-                fontSize: size * 0.62,
-                height: 1,
-                letterSpacing: -0.8,
-                color: textColor,
+                  style: TextStyle(
+                    fontSize: size * 0.62,
+                    height: 1,
+                    letterSpacing: -0.8,
+                    color: textColor,
+                  ),
+                ),
               ),
             ),
           ],

@@ -1,134 +1,166 @@
 # FastMob: documento de passagem de contexto
 
-Leia este arquivo primeiro. Ele resume o pedido, as decisões já tomadas, o que
-está pronto e o que falta, para outra conversa continuar o trabalho sem perder
-nada. Idioma da conversa com o usuário: **português (pt-BR)**.
+Leia este arquivo primeiro. Ele resume o pedido, as decisões, o que está pronto
+e o que falta, para outra conversa continuar sem perder nada. Idioma com o
+usuário: **português (pt-BR)**, respostas curtas, até 3 perguntas por vez.
 
-## 1. Pedido original (trabalho de faculdade, Mobile II)
+## 1. Pedido (trabalho de faculdade, Mobile II)
 
-Transformar um app Flutter simples (gerado no Codex, "terrivelmente feio") em um
-app estilo **99/Uber**, chamado **FastMob**, com tela inicial em **tom de
-laranja**. Requisitos da disciplina:
+App Flutter estilo **99/Uber**, nome **FastMob**, identidade **laranja**.
+Requisitos da disciplina:
 
-1. Remover a cena padrão e criar a **LoginScene** na pasta `Scenes`.
-2. LoginScene em **MVVM**, com injeção de dependências `ServerLogin` e
-   `Coordinator` a partir de uma **`LoginFactory`**.
-3. View com `AppTextField` (e-mail), `PasswordField` (senha) e botão de ação
-   estilo **primary**.
-4. Definir o tema do app (o "tema" precisa ser **inovador**) e **prototipar as telas**.
-5. Desenvolver o **conjunto de componentes e o sample app (galeria) do design system**.
-6. Documentar **requests e responses da API**.
-7. Implementação do app e do design system deve seguir os **padrões de projeto
-   estudados no semestre**. Referência do professor:
-   `https://github.com/malfattito/mobileii/tree/Versao_2`
-   (**não foi possível abrir**: o GitHub bloqueia acesso automatizado. Se o
-   usuário enviar o ZIP dessa branch, comparar a estrutura).
+1. Remover a cena padrão; criar a **LoginScene** na pasta de cenas
+   (`lib/scenes/login`).
+2. LoginScene em **MVVM**, injetando `ServerLogin` e `Coordinator` a partir da
+   **`LoginFactory`**.
+3. View com `AppTextField` (e-mail), `PasswordField` (senha) e botão
+   **primary**.
+4. Definir o **tema** (inovador) e prototipar as telas.
+5. **Componentes + sample app (galeria)** do design system.
+6. **Documentação da API** (requests e responses).
+7. Seguir os padrões de projeto do semestre. Referência do professor:
+   `https://github.com/malfattito/mobileii/tree/Versao_2` (**não foi possível
+   abrir**: bloqueado para acesso automatizado; pedir o ZIP ao usuário se for
+   preciso comparar).
 
-O usuário quer **montar o projeto junto**, com perguntas sobre preferências.
-
-## 2. Decisões já tomadas pelo usuário
+## 2. Decisões do usuário
 
 | Pergunta | Resposta |
 | --- | --- |
-| Diferencial inovador | **Sustentável** (carros elétricos, carbono compensado) |
-| Mapa da Home | **App de mapa gratuito focado em Palmas, Tocantins** (plano: OpenStreetMap via `flutter_map`, sem chave de API) |
-| Próxima tela | **Confirmar corrida e procurando motorista** |
+| Diferencial | **Sustentável**: frota 100% elétrica, CO₂ evitado visível |
+| Mapa | **Gratuito, focado em Palmas (TO)** → `flutter_map` + OpenStreetMap |
+| Próximas telas | Confirmar corrida + Procurando motorista (feitas) |
+| Entrada | **Abas “Entrar” e “Criar conta”** no estilo 99 (feitas) |
 
-## 3. Ambiente e limitações
+## 3. Ambiente
 
-- Projeto **Flutter** (Dart SDK `^3.13.1`), Windows. Usa parâmetros nomeados
-  privados (`required this._serverLogin`), sintaxe recente do Dart.
-- **Nunca foi compilado nem testado** (Sprints 1 e 2): não havia Flutter no
-  ambiente do assistente. Primeiro passo do usuário:
-  `flutter pub get && flutter test`. Pedir a saída de erros e corrigir.
-- O zip original do usuário trazia caminhos com barra invertida (feito no
-  Windows). Os arquivos `android/`, `ios/` etc. dele **não** estão neste pacote.
-- Código-fonte do usuário usa CRLF; o pacote usa LF.
+- Flutter, Dart `^3.13.1`. Usa parâmetros nomeados privados
+  (`required this._service`) e elementos null-aware (`[a, ?b]`).
+- **Compilado e testado no computador do usuário** (Flutter 3.47.9, Dart
+  3.13.7): `flutter test` do app passa (83 testes); design system passa (49)
+  fora os 4 testes mortos da “carteira”.
+- **Spec Kit** instalado (`specify-cli`, integração Claude, scripts PowerShell):
+  constituição em `.specify/memory/constitution.md`, skills `/speckit-*` em
+  `.claude/skills/`, features em `specs/NNN-nome/`. Toda feature nova passa por
+  specify → plan → tasks → implement.
+- `flutter analyze` **trava** neste caminho (bug do servidor LSP com o “Á” de
+  “Área de Trabalho”). Use **`dart analyze`**, que funciona.
+- Código morto da “carteira” **removido** (feature 002): o design system é
+  independente, `dart analyze` limpo e testes verdes sozinho.
+- Em testes, a fonte padrão desenha cada letra com 1 em de largura: o catálogo
+  testa em 360 px e pega estouros que no aparelho seriam raros. Foi assim que
+  apareceram os estouros do `AppButton` (rótulo longo) e do `FastMobLogo`, já
+  corrigidos.
+- Testes: `setSurfaceSize` não muda o `MediaQuery`; use `useScreenSize`
+  (`test/fakes.dart`). O `Future.delayed(Duration.zero)` dos mocks só dispara
+  com `pump(duração > 0)`.
+- **Projeto oficial no computador do usuário:**
+  `C:\Users\jose0\OneDrive\Área de Trabalho\Mobile Projeto` (git, VS Code,
+  pastas de plataforma). Atualizações vão direto para lá. `flutter_map`
+  resolvido: 8.3.2; `latlong2` 0.9.1.
 
-## 4. O que está pronto (Sprint 1) e está neste pacote
+## 4. Estado atual (Sprint 2 concluída)
 
-- Renomeado: app `fastmob`, pacote `fastmob_design_system`
-  (pasta `packages/design_system`).
-- **Tema laranja** claro/escuro: primary `#E85D04`, gradiente de marca
-  `#FF7F1F → #D94F00`, fundo `#FFF8F3`. Tokens em
-  `packages/design_system/lib/src/tokens/`; `AppSemanticColors` (ThemeExtension:
-  success, info, warning, danger, star, muted, brandGradient).
-- **Componentes do DS**: `AppButton`, `AppTextField`, `PasswordField`,
-  `AppScaffold` (novo `safeAreaTop`), `AppAvatar`, `SectionHeader`, `Gap`,
-  `StateView`, e novos: `FastMobLogo`, `BrandHeader`, `RideOptionCard`,
-  `LocationTile`, `DriverCard`, `StatusChip`, `PriceText` (centavos → `R$ 12,40`),
-  `BottomPanel`. Removidos os componentes de carteira (saldo/transação).
-- **Galeria** (`packages/design_system/example`): páginas Tokens, Marca, Botões,
-  Campos, Corrida, Estados.
-- **LoginScene** (`lib/scenes/login/`): MVVM + `LoginFactory` + `LoginCoordinator`
-  + `ServerLogin` (Strategy: `DefaultServerLogin` mock, `ServerLoginReal` HTTP) +
-  `LoginResult` sealed. Login de teste: `ana@fastmob.dev` / `123456`.
-- **HomeScene**: reescrita na Sprint 2 (ver seção 5).
-- **Docs**: `docs/api/{README,auth,rides}.md` (convenções, erros, login,
-  cadastro, perfil, estimativa, pedido, acompanhamento, cancelamento, histórico,
-  avaliação) e `docs/design/tema.md` (cores, tipografia, componentes, lista de
-  11 telas). `README.md` com tabela de padrões de projeto.
-- **Testes** de widget para DS, tema, login e home.
+### Arquitetura
 
-## 5. Sprint 2: **implementada** (ainda não compilada)
+- `AppServices` (`lib/shared/app_services.dart`): criado uma vez no `main`
+  (`AppServices.mock()` ou `.realAuth()`) e passado a todas as factories.
+- Cada cena: View (Stateful, descarta a VM no `dispose`), ViewModel
+  (`ChangeNotifier with SafeNotifier`), Factory, Coordinator (interface +
+  `Default…`), serviço por interface (Strategy), resultado `sealed`.
+- `UserSession(token, name)` vai do login/cadastro até as outras cenas.
 
-O plano original da Sprint 2 foi seguido. O que existe agora:
+### Cenas (`lib/scenes/`)
 
-- `pubspec.yaml`: `flutter_map: ^8.0.0`, `latlong2: ^0.9.1`.
-- `lib/shared/map/city_map.dart`: `CityMap` (tiles OSM, linha reta
-  origem→destino, pino no destino, pulso na origem, atribuição no topo,
-  `CityMap.debugDisableTiles` para testes).
-- `lib/shared/places/`: `Place`, `PalmasPlaces` (coordenadas **aproximadas**),
-  `PlaceSearch` + `DefaultPlaceSearch` (sem acento).
-- `lib/shared/rides/`: `RideCategory` (fast, comfort, moto, **eco**) com tarifa e
-  CO₂; `RideQuote`, `RideEstimate`, `RideDraft` (`co2AvoidedGrams`);
-  `RideEstimator` + `DefaultRideEstimator` (Haversine próprio × 1,3; 9 m/s);
-  `Ride`, `Driver`, `RideStatus`, `PaymentMethod`, `RideResult` sealed;
-  `RideService` + `DefaultRideService` (mock, motorista após 3 consultas).
-- `lib/shared/format.dart` (`formatEta`, `formatCo2`, `formatDistance`) e
-  `lib/shared/safe_notifier.dart`.
-- Cenas: `home/` reescrita (+ `home_coordinator.dart`), `confirm_ride/` e
-  `searching_driver/`, todas com View, ViewModel, Factory, Coordinator.
-- DS: `ImpactCard` (novo), `RideOptionCard(eco:)`, `segmentedButtonTheme`;
-  galeria e testes atualizados.
-- Docs: `rides.md` (eco, `co2_grams`, `co2_avoided_grams`, `co2_offset`),
-  `tema.md` (diferencial, mapa, fórmulas e premissas), `README.md` (fluxo).
-- Testes: `test/shared/*`, VMs e Views de Home, Confirm e Searching
-  (`test/fakes.dart` tem os serviços falsos).
+| Cena | O que faz |
+| --- | --- |
+| `auth` | `AuthView`: `BrandHeader` + `AppSegmentedTabs` + `IndexedStack` com Login e Cadastro (mantém o texto ao trocar de aba). `AuthFactory.make(services, initialTab:)` |
+| `login` | Formulário (sem scaffold próprio). `LoginFactory.make(services)` injeta `ServerLogin` + `DefaultLoginCoordinator`. Demo: `ana@fastmob.dev` / `123456` |
+| `sign_up` | Nome, e-mail, celular (máscara `(63) 99999-9999`), senha com força, aceite de termos. Validação na VM após o 1º envio. `ServerSignUp` (mock: `ana@fastmob.dev` já existe → erro no campo e-mail; real: `POST /auth/register`) |
+| `home` | Mapa de Palmas, saudação, selo “Frota 100% elétrica”, busca de lugares, cartões Eco / Eco Conforto / Moto Elétrica, “Você evita X de CO₂”, “Continuar com …”. Menu do avatar com “Sair” |
+| `confirm_ride` | Mapa com rota, origem/destino, categoria + preço, `ImpactCard`, pagamento (`SegmentedButton`: Pix/Cartão/Dinheiro), “Confirmar …” |
+| `searching_driver` | Acompanhamento inteiro da corrida. Mapa com origem pulsante, polling a cada 2 s até `completed`/`cancelled`. Painéis: procurando → a caminho (`DriverCard` + `ImpactCard`, pode cancelar) → **Em viagem** (`in_trip_panel`, tempo até o destino, sem cancelar). `PopScope(canPop: false)`. Ao concluir, `openRating` abre a avaliação (uma vez) |
+| `rate_ride` | Resumo (motorista, valor, pagamento, CO₂), `StarRating` 1–5, comentário opcional até 280 (contador). “Enviar avaliação” desabilitado sem estrela e protegido contra envio duplo; erro preserva os dados; “Pular”. Volta à Home com `notice` (“Corrida concluída · X de CO₂ evitados”) em `SnackBar` |
 
-### Pendências conhecidas
-- **Nada foi compilado**: rodar `flutter pub get && flutter test` e corrigir.
-  Pontos de maior risco: API do `flutter_map` 8 (`MapOptions`, `CameraFit`,
-  `Marker.alignment`), `ButtonStyle.iconColor`, parâmetros nomeados privados.
-- Conferir `<uses-permission android:name="android.permission.INTERNET"/>` no
-  `AndroidManifest.xml` do usuário.
-- Conferir as coordenadas de `PalmasPlaces` no openstreetmap.org.
-- Referência do professor (`Versao_2`) ainda não comparada.
+### Domínio (`lib/shared/`)
 
-## 6. Sprints seguintes (ainda a combinar com o usuário)
+- `places/place.dart` (`Place`, reexporta `palmas_places.dart`) e
+  `places/palmas_places.dart` (`Palmas`: centro, cantos da área, “Meu local”
+  na 104 Sul e 7 lugares; **coordenadas aproximadas**).
+- `rides/ride_category.dart`: `eco`, `comfort`, `moto` (todas elétricas) com
+  tarifa, ETA e g/km de CO₂ evitado (120/150/60, ilustrativo).
+- `rides/ride_estimator.dart`: distância (latlong2) × 1,3; 9 m/s; preço
+  arredondado a 10 centavos com mínimo.
+- `rides/ride_service.dart`: `DefaultRideService` em memória, contando
+  consultas: motorista após `assignAfterPolls` (3), embarque após mais
+  `arriveAfterPolls` (3), chegada após mais `tripPolls` (4); ETA cai a cada
+  consulta (~20 s no total). Recusa 2ª corrida ativa; cancela só antes do
+  embarque; `rateRide` só para `completed` e uma vez por corrida.
+- `rides/ride_rating.dart`: `RideRating(stars 1–5, comment ≤ 280)` e
+  `sealed RatingResult` (`RatingSent`/`RatingFailure`).
+- `rides/ride.dart`: `PaymentMethod`, `RideStatus`, `Driver` (com
+  `batteryPercent`), `Ride`; reexporta `rides/ride_result.dart` (`RideResult`).
+- `map/city_map.dart`: `CityMap` (`flutter_map` 8.3), tiles OSM,
+  `CameraFit.coordinates`, `CameraConstraint.contain` (Palmas), polyline reta,
+  marcadores, atribuição “© OpenStreetMap” no topo direito,
+  `debugDisableTiles` para testes.
+- `format.dart`: `formatEta`, `formatCo2`, `formatDistance`,
+  `BrazilianPhoneFormatter`.
 
-Próxima sugerida: tela dedicada **Motorista a caminho / Em viagem** (Sprint 3).
-Depois: Cadastro · Avaliação · Histórico e Perfil ·
-rota real e geolocalização · servidor simples para a API (opcional) ·
-arquivo OpenAPI (opcional).
+### Design system (`packages/design_system`)
 
-## 7. Convenções do projeto
+Novos: `AppSegmentedTabs`, `ImpactCard`, `StarRating` (cor `semanticColors.star`,
+Keys `star_1`…`star_5`); `DriverCard.batteryPercent`; tema com
+`segmentedButtonTheme` (selecionado em laranja claro) e `checkboxTheme`.
+`AppButton` corta rótulo longo com “…”; `FastMobLogo` encolhe o nome em
+espaço estreito.
 
-- Português nas strings de UI e na documentação; código e comentários em inglês.
-- Widgets do app nunca leem `AppColors` direto: usam `Theme.of(context)` ou
+**Catálogo para desenvolvedores** (`packages/design_system/example`, feature
+002) no lugar da galeria: menu responsivo com busca (fixo ≥ 900 px, gaveta no
+celular), tema claro/escuro, Começar, Fundamentos (cores com hex copiável,
+tipografia, espaçamento/raios, movimento), uma página por componente gerada de
+um `ComponentDoc` (exemplo, playground, props, código copiável, orientações,
+acessibilidade) e Padrões (entrada, escolher corrida, avaliação).
+`example/test/catalog_test.dart` abre as 25 páginas (celular, computador,
+escuro) e falha se algum componente exportado não tiver `ComponentDoc`.
+Componente novo = arquivo + export + teste + `ComponentDoc`.
+
+### Docs
+
+`docs/api/auth.md` (login, cadastro com validação e tratamento no app, perfil
+com `co2_avoided_grams`), `docs/api/rides.md` (categorias elétricas,
+`co2_avoided_grams`, `vehicle.electric`, `vehicle.battery_percent`, fórmula e
+tabela de tarifas, exemplos calculados para a rota 104 Sul → Aeroporto),
+`docs/design/tema.md` (conceito elétrico, verde = ecológico, mapa, 11 telas).
+
+### Testes (`test/`, `packages/design_system/test/`)
+
+Fakes em `test/fakes.dart`; testes de domínio em `test/shared/`. Cobrem: formatadores e máscara, busca de
+lugares, estimador, `DefaultRideService`, VMs e Views de login, cadastro,
+abas, Home, confirmação e busca de motorista, `ServerSignUpReal` com
+`MockClient`, e os componentes novos do DS. Nunca usar `pumpAndSettle` nas
+telas com mapa pulsante ou spinner.
+
+## 5. Próximos passos sugeridos
+
+Lista completa e priorizada em [docs/roadmap.md](docs/roadmap.md).
+
+1. ~~Apagar o código morto “carteira”~~ (feito: `specs/002-design-system-catalog`).
+2. ~~Tela **Em viagem** e **Avaliação**~~ (feito: `specs/001-ride-trip-rating`).
+3. **Histórico** e **Perfil** com total de CO₂ evitado (pode reusar
+   `StarRating` somente leitura).
+4. Localização real (pacote `geolocator`) no lugar de “Meu local”.
+5. Busca de endereços com Nominatim (OSM, gratuito; respeitar a política de
+   uso) atrás da interface `PlaceSearch`.
+6. Rota pelas ruas com OSRM público (gratuito) atrás de uma interface
+   `RouteService`, substituindo a linha reta.
+7. Recuperação de senha (`POST /auth/forgot`).
+
+## 6. Convenções
+
+- UI e docs em português; código e comentários em inglês.
+- Widgets do app não leem `AppColors` direto: `Theme.of(context)` ou
   `context.semanticColors`.
-- Componentes do DS são "burros" (dados + callbacks). Dinheiro = `int` em centavos.
-- Cada cena: `<scene>_view.dart`, `_view_model.dart`, `_factory.dart`,
-  `_coordinator.dart` + serviço injetado por interface (Strategy). Resultado de
-  operações com `sealed class`.
-- Respostas ao usuário no app móvel do Claude: curtas, direto ao ponto; fazer no
-  máximo 1 a 3 perguntas de preferência por vez.
-- Ao entregar: avisar que o código não foi compilado; listar ressalvas.
-
-## 8. Como usar este pacote
-
-Descompactar, rodar `flutter pub get` e `flutter test`. Para integrar a um
-projeto existente: apagar `lib/`, `test/`, `docs/` e
-`packages/design_system/{lib,test,example/lib}` do projeto antigo e copiar estes
-por cima (pastas `android/`, `ios/` etc. do projeto antigo permanecem).
-Galeria: `cd packages/design_system/example && flutter run`.
+- Laranja = marca/ação; verde (`success`) = elétrico/ecológico.
+- Dinheiro em centavos (`int`). Componentes do DS recebem dados prontos.
+- Ao entregar: avisar que não foi compilado e listar ressalvas.

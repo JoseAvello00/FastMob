@@ -1,13 +1,17 @@
 import 'package:fastmob_design_system/fastmob_design_system.dart';
 import 'package:flutter/material.dart';
 
-import 'scenes/login/login_factory.dart';
+import 'shared/app_services.dart';
+import 'scenes/auth/auth_factory.dart';
 
 void main() {
-  // The scene is built once, here. Building it inside FastMobApp.build would
-  // create a new, empty ViewModel on every rebuild (a hot reload, for one),
-  // while the text fields kept showing what had been typed.
-  runApp(FastMobApp(home: LoginFactory.make()));
+  // Swap for AppServices.realAuth() to log in against the real API.
+  final services = AppServices.mock();
+
+  // The first scene is built once, here. Building it inside FastMobApp.build
+  // would create new, empty ViewModels on every rebuild (a hot reload, for
+  // one), while the text fields kept showing what had been typed.
+  runApp(FastMobApp(home: AuthFactory.make(services)));
 }
 
 class FastMobApp extends StatelessWidget {

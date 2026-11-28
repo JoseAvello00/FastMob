@@ -1,96 +1,71 @@
-/// Fare of a ride category, in cents.
-class RideFare {
-  const RideFare({
-    required this.baseCents,
-    required this.perKmCents,
-    required this.perMinuteCents,
-    required this.minimumCents,
-  });
-
-  final int baseCents;
-  final int perKmCents;
-  final int perMinuteCents;
-  final int minimumCents;
-}
-
-/// Ride categories offered by FastMob.
-///
-/// [co2GramsPerKm] are illustrative figures for the project (see
-/// `docs/design/tema.md`), not measurements.
+/// Ride categories. The whole FastMob fleet is electric; each category says
+/// how much CO₂ an equivalent combustion vehicle would emit, which is what a
+/// FastMob ride avoids.
 enum RideCategory {
-  fast(
-    apiValue: 'fast',
-    label: 'Fast',
-    description: 'Mais barato',
-    co2GramsPerKm: 150,
-    etaSeconds: 240,
-    fare: RideFare(
-      baseCents: 400,
-      perKmCents: 160,
-      perMinuteCents: 20,
-      minimumCents: 800,
-    ),
-  ),
-  comfort(
-    apiValue: 'comfort',
-    label: 'Conforto',
-    description: 'Carros novos',
-    co2GramsPerKm: 180,
-    etaSeconds: 360,
-    fare: RideFare(
-      baseCents: 540,
-      perKmCents: 216,
-      perMinuteCents: 27,
-      minimumCents: 1080,
-    ),
-  ),
-  moto(
-    apiValue: 'moto',
-    label: 'Moto',
-    description: 'Mais ágil',
-    co2GramsPerKm: 80,
-    etaSeconds: 180,
-    fare: RideFare(
-      baseCents: 280,
-      perKmCents: 112,
-      perMinuteCents: 14,
-      minimumCents: 560,
-    ),
-  ),
   eco(
     apiValue: 'eco',
     label: 'Eco',
-    description: '100% elétrico',
-    co2GramsPerKm: 0,
-    etaSeconds: 300,
-    fare: RideFare(
-      baseCents: 440,
-      perKmCents: 176,
-      perMinuteCents: 22,
-      minimumCents: 880,
-    ),
+    description: 'Compacto elétrico',
+    sampleVehicle: 'BYD Dolphin Mini',
+    avoidedCo2GramsPerKm: 120,
+    etaSeconds: 240,
+    baseCents: 400,
+    perKmCents: 160,
+    perMinuteCents: 20,
+    minimumCents: 800,
+  ),
+  comfort(
+    apiValue: 'comfort',
+    label: 'Eco Conforto',
+    description: 'Sedã elétrico espaçoso',
+    sampleVehicle: 'BYD Seal',
+    avoidedCo2GramsPerKm: 150,
+    etaSeconds: 360,
+    baseCents: 540,
+    perKmCents: 216,
+    perMinuteCents: 27,
+    minimumCents: 1080,
+  ),
+  moto(
+    apiValue: 'moto',
+    label: 'Moto Elétrica',
+    description: 'Mais ágil no trânsito',
+    sampleVehicle: 'Voltz EVS',
+    avoidedCo2GramsPerKm: 60,
+    etaSeconds: 180,
+    baseCents: 280,
+    perKmCents: 112,
+    perMinuteCents: 14,
+    minimumCents: 560,
   );
 
   const RideCategory({
     required this.apiValue,
     required this.label,
     required this.description,
-    required this.co2GramsPerKm,
+    required this.sampleVehicle,
+    required this.avoidedCo2GramsPerKm,
     required this.etaSeconds,
-    required this.fare,
+    required this.baseCents,
+    required this.perKmCents,
+    required this.perMinuteCents,
+    required this.minimumCents,
   });
 
-  /// Value of `category` in the API.
+  /// Value used by the API (`docs/api/rides.md`).
   final String apiValue;
   final String label;
   final String description;
+  final String sampleVehicle;
 
-  /// Tailpipe emission per km. Zero for the electric category.
-  final int co2GramsPerKm;
+  /// Illustrative estimate of a combustion vehicle of the same class.
+  final int avoidedCo2GramsPerKm;
 
-  /// Typical wait for a driver.
+  /// Typical time for a driver to arrive.
   final int etaSeconds;
-  final RideFare fare;
 
-  bool get isElectric => this == RideCategory.eco;
+  final int baseCents;
+  final int perKmCents;
+  final int perMinuteCents;
+  final int minimumCents;
 }

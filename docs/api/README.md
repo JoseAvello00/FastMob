@@ -6,7 +6,7 @@ mesmos usados nos testes do app.
 | Documento | Conteúdo |
 | --- | --- |
 | [auth.md](auth.md) | Login, cadastro e perfil |
-| [rides.md](rides.md) | Estimativa, pedido, acompanhamento, cancelamento e histórico de corridas |
+| [rides.md](rides.md) | Corridas 100% elétricas: estimativa com CO₂ evitado, pedido, acompanhamento (motorista e bateria), cancelamento, histórico e avaliação |
 
 ## Convenções
 

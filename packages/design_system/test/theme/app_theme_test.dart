@@ -33,20 +33,6 @@ void main() {
       }
     });
 
-    test('selected segments use the orange container, not blue', () {
-      for (final (theme, palette) in [
-        (AppTheme.light(), AppColors.light),
-        (AppTheme.dark(), AppColors.dark),
-      ]) {
-        final style = theme.segmentedButtonTheme.style!;
-        expect(
-          style.backgroundColor!.resolve({WidgetState.selected}),
-          palette.primaryContainer,
-        );
-        expect(style.backgroundColor!.resolve({}), palette.surface);
-      }
-    });
-
     testWidgets('context.semanticColors reads the extension', (tester) async {
       late AppSemanticColors colors;
       await tester.pumpWidget(

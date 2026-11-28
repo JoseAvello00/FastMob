@@ -74,7 +74,8 @@ Exemplo `422`:
 
 ## Cadastro
 
-Cria a conta e já devolve a sessão (mesma resposta do login).
+Cria a conta e já devolve a sessão (mesma resposta do login). O app consome
+este contrato em `ServerSignUpReal` (aba **Criar conta**).
 
 | Item | Valor |
 | --- | --- |
@@ -86,10 +87,10 @@ Cria a conta e já devolve a sessão (mesma resposta do login).
 
 ```json
 {
-  "name": "Ana Ribeiro",
-  "email": "ana@fastmob.dev",
+  "name": "Bruno Costa",
+  "email": "bruno@exemplo.com",
   "phone": "+5563999990000",
-  "password": "S3nha-forte"
+  "password": "Eletrico#2026"
 }
 ```
 
@@ -97,8 +98,14 @@ Cria a conta e já devolve a sessão (mesma resposta do login).
 | --- | --- | --- | --- |
 | `name` | string | Sim | Nome completo. |
 | `email` | string | Sim | E-mail único. |
-| `phone` | string | Sim | Celular em formato E.164. |
+| `phone` | string | Sim | Celular em formato E.164 (`+55` + DDD + número). |
 | `password` | string | Sim | Mínimo de 8 caracteres. |
+
+**Validação no app antes de enviar** (`SignUpViewModel`): nome e sobrenome;
+e-mail no formato `x@y.z`; celular com 11 dígitos (o campo aplica a máscara
+`(63) 99999-9999` e o app envia só os dígitos com `+55`); senha com 8+
+caracteres; aceite dos termos. O aceite não vai na requisição: sem ele o
+botão não chega a chamar a API.
 
 ### Response — `201 Created`
 
@@ -106,10 +113,14 @@ Mesmo corpo do [login](#response--sucesso-200-ok).
 
 ### Erros
 
-| Status | `error.code` | Quando ocorre |
-| --- | --- | --- |
-| `409` | `email_taken` | Já existe conta com este e-mail. |
-| `422` | `validation_failed` | Campo ausente ou inválido (veja `error.fields`). |
+| Status | `error.code` | Quando ocorre | Tratamento no app |
+| --- | --- | --- | --- |
+| `409` | `email_taken` | Já existe conta com este e-mail. | “Já existe uma conta com este e-mail.” sob o campo de e-mail |
+| `422` | `validation_failed` | Campo ausente ou inválido (veja `error.fields`). | “Confira os dados e tente de novo.” |
+| `5xx` | `internal_error` | Falha inesperada. | “Erro no servidor (`<status>`).” |
+
+No servidor simulado (`DefaultServerSignUp`), o e-mail `ana@fastmob.dev` já
+está em uso, para demonstrar o erro `409`.
 
 ## Perfil
 
@@ -130,7 +141,8 @@ Devolve a pessoa autenticada.
   "email": "ana@fastmob.dev",
   "phone": "+5563999990000",
   "rating": 4.95,
-  "rides_count": 37
+  "rides_count": 37,
+  "co2_avoided_grams": 48210
 }
 ```
 
@@ -142,6 +154,6 @@ Devolve a pessoa autenticada.
 
 ## Ambiente local
 
-`ServerLoginReal` usa `http://localhost:8080` em desktop e web. No emulador
+`ServerLoginReal` e `ServerSignUpReal` usam `http://localhost:8080` em desktop e web. No emulador
 Android usa `http://10.0.2.2:8080`, que aponta para a máquina hospedeira. O
 tempo limite da requisição é de dez segundos.

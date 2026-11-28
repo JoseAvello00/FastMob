@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../shared/format.dart';
 import '../../shared/map/city_map.dart';
-import '../../shared/places/place.dart';
 import '../../shared/rides/ride_category_ui.dart';
 import 'home_view_model.dart';
 
@@ -18,6 +17,34 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showNotice());
+  }
+
+  void _showNotice() {
+    final notice = widget.viewModel.takeNotice();
+    if (notice == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const Key('home_notice'),
+        content: Row(
+          children: [
+            Icon(
+              Icons.eco_outlined,
+              color: Theme.of(context).colorScheme.onInverseSurface,
+            ),
+            const Gap.sm(),
+            Expanded(child: Text(notice)),
+          ],
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 5),
+      ),
+    );
+  }
+
+  @override
   void dispose() {
     widget.viewModel.dispose();
     super.dispose();
@@ -26,54 +53,67 @@ class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
-    final size = MediaQuery.sizeOf(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final height = MediaQuery.sizeOf(context).height;
 
     return Scaffold(
       body: ListenableBuilder(
         listenable: viewModel,
-        builder: (context, _) => Stack(
-          children: [
-            Positioned.fill(
-              child: CityMap(
-                origin: viewModel.origin,
-                destination: viewModel.destination,
-                topInset: 64,
-                bottomInset: size.height * 0.5,
-              ),
-            ),
-            const _TopBar(),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: BottomPanel(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: size.height * 0.6),
-                  child: SingleChildScrollView(
-                    child: viewModel.destination == null
-                        ? _DestinationSearch(viewModel: viewModel)
-                        : _RideChoice(viewModel: viewModel),
+        builder: (context, _) {
+          final destination = viewModel.destination;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: CityMap(
+                  origin: viewModel.origin.location,
+                  destination: destination?.location,
+                  padding: EdgeInsets.only(
+                    top: topInset + 64,
+                    bottom: destination == null ? height * 0.42 : height * 0.5,
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
+              _TopBar(
+                firstName: viewModel.session.firstName,
+                onLogout: () => viewModel.logout(context),
+              ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: BottomPanel(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: height * 0.58),
+                    child: SingleChildScrollView(
+                      child: destination == null
+                          ? _SearchPanel(viewModel: viewModel)
+                          : _ChooseRidePanel(viewModel: viewModel),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.firstName, required this.onLogout});
+
+  final String firstName;
+  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    const shadow = [
+      BoxShadow(color: Color(0x26000000), blurRadius: 8, offset: Offset(0, 2)),
+    ];
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(
@@ -83,22 +123,32 @@ class _TopBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: scheme.surface,
                 borderRadius: AppRadius.pillAll,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x26000000),
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
+                boxShadow: shadow,
               ),
               child: const FastMobLogo(size: 24),
             ),
-            CircleAvatar(
-              backgroundColor: scheme.surface,
-              child: IconButton(
+            const Spacer(),
+            Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: shadow,
+              ),
+              child: PopupMenuButton<void>(
+                key: const Key('home_profile'),
                 tooltip: 'Perfil',
-                onPressed: () {},
-                icon: const Icon(Icons.person_outline),
+                position: PopupMenuPosition.under,
+                itemBuilder: (_) => [
+                  PopupMenuItem<void>(
+                    enabled: false,
+                    child: Text('Olá, $firstName'),
+                  ),
+                  PopupMenuItem<void>(
+                    key: const Key('home_logout'),
+                    onTap: onLogout,
+                    child: const Text('Sair'),
+                  ),
+                ],
+                child: AppAvatar(name: firstName, size: 44),
               ),
             ),
           ],
@@ -108,178 +158,179 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// No destination yet: search field and suggestions.
-class _DestinationSearch extends StatelessWidget {
-  const _DestinationSearch({required this.viewModel});
+class _SearchPanel extends StatelessWidget {
+  const _SearchPanel({required this.viewModel});
 
   final HomeViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final results = viewModel.results;
-
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Para onde vamos?', style: theme.textTheme.titleLarge),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Olá, ${viewModel.session.firstName}! Para onde vamos?',
+                style: textTheme.titleLarge,
+              ),
+            ),
+          ],
+        ),
+        const Gap.sm(),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: StatusChip(
+            label: 'Frota 100% elétrica',
+            tone: StatusTone.success,
+            icon: Icons.bolt_rounded,
+          ),
+        ),
         const Gap.md(),
         AppTextField(
-          key: const Key('home_destination'),
+          key: const Key('home_search'),
           label: 'Destino',
           hint: 'Busque um lugar em Palmas',
           prefixIcon: Icons.search,
           textInputAction: TextInputAction.search,
           onChanged: viewModel.onQueryChanged,
         ),
-        SectionHeader(
-          title: viewModel.query.trim().isEmpty ? 'Sugestões' : 'Resultados',
-        ),
-        if (results.isEmpty)
-          Padding(
-            key: const Key('home_no_results'),
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-            child: Text(
-              'Nenhum lugar encontrado em Palmas.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: context.semanticColors.muted,
-              ),
+        const Gap.sm(),
+        if (viewModel.suggestions.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            child: StateView.empty(
+              message: 'Nenhum lugar encontrado em Palmas',
+              icon: Icons.location_off_outlined,
             ),
-          ),
-        for (final place in results)
-          LocationTile(
-            key: Key('place_${place.id}'),
-            title: place.name,
-            subtitle: place.address,
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              FocusScope.of(context).unfocus();
-              viewModel.selectDestination(place);
-            },
-          ),
+          )
+        else
+          for (final place in viewModel.suggestions)
+            LocationTile(
+              key: Key('place_${place.id}'),
+              title: place.name,
+              subtitle: place.address,
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => viewModel.selectDestination(place),
+            ),
       ],
     );
   }
 }
 
-/// Destination chosen: trip summary, categories and "Continuar".
-class _RideChoice extends StatelessWidget {
-  const _RideChoice({required this.viewModel});
+class _ChooseRidePanel extends StatelessWidget {
+  const _ChooseRidePanel({required this.viewModel});
 
   final HomeViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final muted = context.semanticColors.muted;
     final destination = viewModel.destination!;
     final estimate = viewModel.estimate;
-    final selected = viewModel.selectedQuote;
+    final quote = viewModel.selectedQuote;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Route(
-          origin: viewModel.origin,
-          destination: destination,
-          onClear: viewModel.clearDestination,
-        ),
-        const Gap.sm(),
-        Row(
-          children: [
-            Expanded(
-              child: Text('Escolha sua corrida', style: theme.textTheme.titleMedium),
-            ),
-            if (estimate != null)
-              Text(
-                '${formatDistance(estimate.distanceMeters)} · '
-                '${formatEta(estimate.durationSeconds)}',
-                key: const Key('home_trip_summary'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: context.semanticColors.muted,
-                ),
-              ),
-          ],
-        ),
-        const Gap.md(),
-        if (viewModel.isEstimating)
-          const SizedBox(
-            height: 132,
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else
-          SizedBox(
-            height: 132,
-            child: ListView.separated(
-              key: const Key('ride_options'),
-              scrollDirection: Axis.horizontal,
-              itemCount: viewModel.quotes.length,
-              separatorBuilder: (_, _) => const Gap.sm(),
-              itemBuilder: (context, index) {
-                final quote = viewModel.quotes[index];
-                final category = quote.category;
-                return RideOptionCard(
-                  key: Key('ride_${category.apiValue}'),
-                  name: category.label,
-                  subtitle: category.description,
-                  priceCents: quote.priceCents,
-                  eta: formatEta(quote.etaSeconds),
-                  icon: category.icon,
-                  eco: category.isElectric,
-                  selected: quote.category == selected?.category,
-                  onTap: () => viewModel.selectQuote(quote),
-                );
-              },
-            ),
-          ),
-        const Gap.lg(),
-        AppButton(
-          key: const Key('home_continue'),
-          label: selected == null
-              ? 'Escolha uma opção'
-              : 'Continuar com ${selected.category.label}',
-          onPressed: viewModel.canContinue
-              ? () => viewModel.continueToConfirm(context)
-              : null,
-        ),
-      ],
-    );
-  }
-}
-
-class _Route extends StatelessWidget {
-  const _Route({
-    required this.origin,
-    required this.destination,
-    required this.onClear,
-  });
-
-  final Place origin;
-  final Place destination;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
         LocationTile(
           kind: LocationKind.origin,
-          title: origin.name,
-          subtitle: origin.address,
+          title: viewModel.origin.name,
+          subtitle: viewModel.origin.address,
         ),
         LocationTile(
-          key: const Key('home_selected_destination'),
           title: destination.name,
           subtitle: destination.address,
           trailing: IconButton(
             key: const Key('home_clear_destination'),
             tooltip: 'Trocar destino',
-            onPressed: onClear,
             icon: const Icon(Icons.close),
+            onPressed: viewModel.clearDestination,
           ),
         ),
+        const Gap.sm(),
+        if (estimate == null)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: StateView.loading(message: 'Calculando sua rota…'),
+          )
+        else ...[
+          Row(
+            children: [
+              Text('Escolha sua corrida', style: textTheme.titleMedium),
+              const Spacer(),
+              Text(
+                '${formatDistance(estimate.distanceMeters)} · '
+                '${formatEta(estimate.durationSeconds)}',
+                style: textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+          ),
+          const Gap.md(),
+          // Height comes from the cards' content (no fixed height), so the
+          // cards never overflow with bigger system fonts.
+          SingleChildScrollView(
+            key: const Key('ride_options'),
+            scrollDirection: Axis.horizontal,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, option) in estimate.quotes.indexed) ...[
+                    if (index > 0) const Gap.sm(),
+                    RideOptionCard(
+                      key: Key('ride_${option.category.apiValue}'),
+                      name: option.category.label,
+                      subtitle: option.category.description,
+                      priceCents: option.priceCents,
+                      eta: formatEta(option.etaSeconds),
+                      icon: option.category.icon,
+                      selected: option.category == viewModel.selectedCategory,
+                      onTap: () => viewModel.selectCategory(option.category),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (quote != null) ...[
+            const Gap.md(),
+            Row(
+              children: [
+                Icon(
+                  Icons.eco_outlined,
+                  size: 18,
+                  color: context.semanticColors.success,
+                ),
+                const Gap.xs(),
+                Expanded(
+                  child: Text(
+                    'Você evita ${formatCo2(quote.co2AvoidedGrams)} de CO₂ '
+                    'nesta corrida',
+                    key: const Key('home_co2'),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: context.semanticColors.success,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const Gap.lg(),
+          AppButton(
+            key: const Key('home_continue'),
+            label: 'Continuar com ${viewModel.selectedCategory.label}',
+            onPressed: viewModel.canContinue
+                ? () => viewModel.continueToConfirm(context)
+                : null,
+          ),
+        ],
       ],
     );
   }

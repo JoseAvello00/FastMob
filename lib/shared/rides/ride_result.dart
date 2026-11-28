@@ -1,6 +1,6 @@
 import 'ride.dart';
 
-/// Outcome of a [RideService] call. The service never throws.
+/// Outcome of a ride operation. A [RideService] never throws.
 sealed class RideResult {
   const RideResult();
 }

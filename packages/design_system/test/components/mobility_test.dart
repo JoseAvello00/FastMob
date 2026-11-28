@@ -6,24 +6,17 @@ import '../test_helpers.dart';
 
 void main() {
   group('RideOptionCard', () {
-    Widget card({
-      bool selected = false,
-      bool eco = false,
-      VoidCallback? onTap,
-    }) => RideOptionCard(
+    Widget card({bool selected = false, VoidCallback? onTap}) => RideOptionCard(
       name: 'Fast',
       subtitle: 'Mais barato',
       priceCents: 1240,
       eta: '4 min',
       icon: Icons.directions_car_outlined,
       selected: selected,
-      eco: eco,
       onTap: onTap ?? () {},
     );
 
-    testWidgets('shows name, price and eta and reacts to taps', (
-      tester,
-    ) async {
+    testWidgets('shows name, price and eta and reacts to taps', (tester) async {
       var taps = 0;
       await tester.pumpWidget(wrap(card(onTap: () => taps++)));
 
@@ -41,22 +34,6 @@ void main() {
 
       expect(
         find.bySemanticsLabel(r'Fast, R$ 12,40, chega em 4 min'),
-        findsOneWidget,
-      );
-      handle.dispose();
-    });
-
-    testWidgets('eco shows a leaf and says it is electric', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(wrap(card()));
-      expect(find.byKey(const Key('ride_option_eco')), findsNothing);
-
-      await tester.pumpWidget(wrap(card(eco: true)));
-      expect(find.byKey(const Key('ride_option_eco')), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(
-          r'Fast, R$ 12,40, chega em 4 min, 100% elétrico',
-        ),
         findsOneWidget,
       );
       handle.dispose();
@@ -91,7 +68,10 @@ void main() {
             ),
           ),
         );
-        expect(find.byType(StatusChip), findsNWidgets(StatusTone.values.length));
+        expect(
+          find.byType(StatusChip),
+          findsNWidgets(StatusTone.values.length),
+        );
       }
     });
   });

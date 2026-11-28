@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Map tiles (OpenStreetMap) and the API need network access. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="carteira_digital"
+        android:label="FastMob"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

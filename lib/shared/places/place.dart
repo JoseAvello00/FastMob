@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+export 'palmas_places.dart';
+
 /// A point the passenger can ride from or to.
 class Place {
   const Place({
@@ -19,7 +21,4 @@ class Place {
 
   @override
   int get hashCode => id.hashCode;
-
-  @override
-  String toString() => 'Place($id)';
 }

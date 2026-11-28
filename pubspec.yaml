@@ -1,5 +1,5 @@
 name: fastmob
-description: "FastMob: aplicativo de mobilidade urbana (passageiro)."
+description: "FastMob: mobilidade urbana 100% elétrica em Palmas (app do passageiro)."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -15,9 +15,8 @@ dependencies:
 
   fastmob_design_system:
     path: packages/design_system
+  flutter_map: ^8.2.0
   http: ^1.6.0
-  # Free map (OpenStreetMap tiles, no API key) and coordinates.
-  flutter_map: ^8.0.0
   latlong2: ^0.9.1
 
 dev_dependencies:

@@ -14,6 +14,7 @@ class DriverCard extends StatelessWidget {
     required this.plate,
     super.key,
     this.imageUrl,
+    this.batteryPercent,
     this.onCall,
     this.onMessage,
   });
@@ -27,6 +28,9 @@ class DriverCard extends StatelessWidget {
   final String vehicle;
   final String plate;
   final String? imageUrl;
+
+  /// Battery level of the electric vehicle (0 to 100). Hidden when null.
+  final int? batteryPercent;
 
   /// Each action only shows up when its callback is given.
   final VoidCallback? onCall;
@@ -70,11 +74,35 @@ class DriverCard extends StatelessWidget {
                     Text(ratingText, style: theme.textTheme.bodySmall),
                   ],
                 ),
-                Text(
-                  vehicle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: semantic.muted,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        vehicle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: semantic.muted,
+                        ),
+                      ),
+                    ),
+                    if (batteryPercent case final battery?) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      Icon(
+                        Icons.battery_charging_full_rounded,
+                        size: 14,
+                        color: semantic.success,
+                      ),
+                      Text(
+                        '$battery%',
+                        key: const Key('driver_battery'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: semantic.success,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Container(

@@ -177,7 +177,7 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      // Without this, selected segments would use `secondary` (blue).
+      // Without this the selected segment would use `secondary` (blue).
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
@@ -190,14 +190,13 @@ abstract final class AppTheme {
                 ? p.onPrimaryContainer
                 : p.onSurface,
           ),
-          iconColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? p.primary
-                : p.onSurfaceMuted,
-          ),
           side: WidgetStatePropertyAll(BorderSide(color: p.outline)),
           textStyle: WidgetStatePropertyAll(AppTypography.labelLarge),
         ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
+        side: BorderSide(color: p.onSurfaceMuted, width: 1.5),
       ),
       dividerTheme: DividerThemeData(color: p.outline, space: 1, thickness: 1),
     );

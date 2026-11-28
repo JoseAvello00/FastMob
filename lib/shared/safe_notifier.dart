@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// Ignores [notifyListeners] after [dispose], so an answer that arrives after
-/// the user left the screen does not throw.
+/// Lets a ViewModel finish an async call after its screen was closed without
+/// crashing: [notifyListeners] after [dispose] is ignored.
 mixin SafeNotifier on ChangeNotifier {
   bool _disposed = false;
 

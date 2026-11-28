@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 
+import 'ride.dart';
 import 'ride_category.dart';
 
-/// Icons of the categories. Kept apart so the domain does not import Flutter.
+/// Icons belong to the UI layer, so they live apart from the domain enums.
 extension RideCategoryUi on RideCategory {
   IconData get icon => switch (this) {
-    RideCategory.fast => Icons.directions_car_outlined,
-    RideCategory.comfort => Icons.directions_car_filled_outlined,
-    RideCategory.moto => Icons.two_wheeler_outlined,
     RideCategory.eco => Icons.electric_car_outlined,
+    RideCategory.comfort => Icons.directions_car_filled_outlined,
+    RideCategory.moto => Icons.electric_moped_outlined,
+  };
+}
+
+extension PaymentMethodUi on PaymentMethod {
+  IconData get icon => switch (this) {
+    PaymentMethod.pix => Icons.pix,
+    PaymentMethod.card => Icons.credit_card,
+    PaymentMethod.cash => Icons.payments_outlined,
   };
 }

@@ -6,43 +6,48 @@ import '../test_helpers.dart';
 
 void main() {
   group('ImpactCard', () {
-    testWidgets('shows title, message and highlight', (tester) async {
+    testWidgets('shows title, value and description', (tester) async {
       await tester.pumpWidget(
         wrap(
           const ImpactCard(
-            title: 'Carro elétrico, zero emissão local',
-            message: 'Você evita a emissão de um carro a combustão.',
-            highlight: '850 g de CO₂',
+            value: '1,2 kg de CO₂ evitados',
+            description: 'Comparado a um carro a combustão.',
           ),
         ),
       );
-      expect(find.text('Carro elétrico, zero emissão local'), findsOneWidget);
-      expect(find.text('850 g de CO₂'), findsOneWidget);
+      expect(find.text('Corrida 100% elétrica'), findsOneWidget);
+      expect(find.text('1,2 kg de CO₂ evitados'), findsOneWidget);
+      expect(find.text('Comparado a um carro a combustão.'), findsOneWidget);
       expect(find.byIcon(Icons.eco_outlined), findsOneWidget);
     });
+  });
 
-    testWidgets('reads as one sentence to screen readers', (tester) async {
-      final handle = tester.ensureSemantics();
+  group('DriverCard battery', () {
+    testWidgets('shows the battery only when given', (tester) async {
       await tester.pumpWidget(
         wrap(
-          const ImpactCard(
-            title: 'Carbono compensado',
-            message: 'A FastMob compensa 100%.',
+          const DriverCard(
+            name: 'Carlos Souza',
+            rating: 4.9,
+            vehicle: 'BYD Dolphin Mini branco',
+            plate: 'RKT-2E31',
+            batteryPercent: 82,
           ),
         ),
       );
-      expect(
-        find.bySemanticsLabel('Carbono compensado. A FastMob compensa 100%.'),
-        findsOneWidget,
-      );
-      handle.dispose();
-    });
+      expect(find.text('82%'), findsOneWidget);
 
-    testWidgets('builds in the dark theme', (tester) async {
       await tester.pumpWidget(
-        wrap(dark: true, const ImpactCard(title: 'a', message: 'b')),
+        wrap(
+          const DriverCard(
+            name: 'Carlos Souza',
+            rating: 4.9,
+            vehicle: 'BYD Dolphin Mini branco',
+            plate: 'RKT-2E31',
+          ),
+        ),
       );
-      expect(find.byType(ImpactCard), findsOneWidget);
+      expect(find.byKey(const Key('driver_battery')), findsNothing);
     });
   });
 }

@@ -33,5 +33,15 @@ void main() {
       await tester.pumpWidget(wrap(dark: true, const BrandHeader(title: 'x')));
       expect(find.byType(BrandHeader), findsOneWidget);
     });
+
+    testWidgets('the logo shrinks its wordmark in a narrow box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const SizedBox(width: 160, child: FastMobLogo())),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(FittedBox), findsOneWidget);
+    });
   });
 }

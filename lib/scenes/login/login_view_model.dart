@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../shared/safe_notifier.dart';
+import '../../shared/session/user_session.dart';
 import 'login_coordinator.dart';
 import 'login_result.dart';
 import 'server_login.dart';
@@ -9,7 +10,7 @@ import 'server_login.dart';
 ///
 /// The scene logs in with whatever [ServerLogin] the factory injected: the
 /// mock ([DefaultServerLogin]) or the real API ([ServerLoginReal]).
-class LoginViewModel extends ChangeNotifier {
+class LoginViewModel extends ChangeNotifier with SafeNotifier {
   LoginViewModel({required this._serverLogin, required this._coordinator});
 
   final ServerLogin _serverLogin;
@@ -19,7 +20,7 @@ class LoginViewModel extends ChangeNotifier {
   String _password = '';
   bool _isLoading = false;
   String? _errorMessage;
-  String? _userName;
+  UserSession? _session;
 
   String get email => _email;
   String get password => _password;
@@ -28,16 +29,21 @@ class LoginViewModel extends ChangeNotifier {
   /// Message of the last failed attempt, or null.
   String? get errorMessage => _errorMessage;
 
+  /// The session created by the last successful login, or null.
+  UserSession? get session => _session;
+
   /// Name of the logged-in user, or null while not logged in.
-  String? get userName => _userName;
+  String? get userName => _session?.name;
 
   void onEmailChanged(String value) {
     _email = value;
+    if (_errorMessage != null) _errorMessage = null;
     notifyListeners();
   }
 
   void onPasswordChanged(String value) {
     _password = value;
+    if (_errorMessage != null) _errorMessage = null;
     notifyListeners();
   }
 
@@ -54,8 +60,8 @@ class LoginViewModel extends ChangeNotifier {
 
     _isLoading = false;
     switch (result) {
-      case LoginSuccess(:final userName):
-        _userName = userName;
+      case LoginSuccess(:final token, :final userName):
+        _session = UserSession(token: token, name: userName);
       case LoginFailure(:final message):
         _errorMessage = message;
     }
@@ -64,6 +70,11 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   void openHome(BuildContext context) {
-    _coordinator.showHome(context);
+    final session = _session;
+    if (session != null) _coordinator.showHome(context, session);
+  }
+
+  void openForgotPassword(BuildContext context) {
+    _coordinator.showForgotPassword(context);
   }
 }

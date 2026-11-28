@@ -111,19 +111,19 @@ class _Content extends StatelessWidget {
     if (isLoading) {
       return SizedBox.square(
         dimension: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.4,
-          color: spinnerColor,
-        ),
+        child: CircularProgressIndicator(strokeWidth: 2.4, color: spinnerColor),
       );
     }
-    if (icon == null) return Text(label);
+    // Long labels ("Confirmar Eco Conforto · R$ 17,90") end in "…" on small
+    // phones instead of overflowing; the full text stays in the semantics.
+    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    if (icon == null) return text;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 20),
         const SizedBox(width: AppSpacing.sm),
-        Text(label),
+        Flexible(child: text),
       ],
     );
   }

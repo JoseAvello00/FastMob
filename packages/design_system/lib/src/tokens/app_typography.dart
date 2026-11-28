@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Type scale built on the platform font.
 ///
 /// No external font is bundled: the course keeps the dependency list short
-/// and the platform face is the correct default for a finance app.
+/// and the platform face reads well on maps and small screens.
 abstract final class AppTypography {
   static const TextStyle displayLarge = TextStyle(
     fontSize: 40,

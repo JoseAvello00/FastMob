@@ -58,5 +58,25 @@ void main() {
       );
       expect(find.byIcon(Icons.add), findsOneWidget);
     });
+
+    testWidgets('a long label ends in an ellipsis instead of overflowing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          SizedBox(
+            width: 220,
+            child: AppButton(
+              label: 'Confirmar Eco Conforto · R\$ 17,90',
+              icon: Icons.bolt_rounded,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final text = tester.widget<Text>(find.textContaining('Confirmar'));
+      expect(text.overflow, TextOverflow.ellipsis);
+    });
   });
 }

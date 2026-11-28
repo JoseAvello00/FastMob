@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../shared/api_config.dart';
 import 'login_result.dart';
 
 /// Authentication backend used by the login scene.
@@ -46,15 +46,9 @@ class ServerLoginReal implements ServerLogin {
   ServerLoginReal({
     String? baseUrl,
     http.Client? client,
-    this.timeout = const Duration(seconds: 10),
-  }) : baseUrl = baseUrl ?? defaultBaseUrl(),
+    this.timeout = ApiConfig.timeout,
+  }) : baseUrl = baseUrl ?? ApiConfig.defaultBaseUrl(),
        _client = client ?? http.Client();
-
-  /// The Android emulator reaches the host machine at 10.0.2.2.
-  static String defaultBaseUrl() {
-    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    return android ? 'http://10.0.2.2:8080' : 'http://localhost:8080';
-  }
 
   final String baseUrl;
   final Duration timeout;

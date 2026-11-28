@@ -1,49 +1,36 @@
-import 'palmas_places.dart';
 import 'place.dart';
 
-/// Finds destinations from what the passenger typed.
+/// Finds places by text. Strategy: the local catalog today; a geocoder such
+/// as Nominatim (free, OpenStreetMap) later, without touching the scenes.
 abstract interface class PlaceSearch {
-  /// An empty [query] returns the suggestions.
   Future<List<Place>> search(String query);
 }
 
-/// [PlaceSearch] over a local catalog, ignoring case and accents.
-///
-/// A real implementation could call Nominatim (OpenStreetMap); that service
-/// asks for at most one request per second and an identifying User-Agent.
+/// Searches the [Palmas.places] catalog, ignoring case and accents.
 class DefaultPlaceSearch implements PlaceSearch {
-  const DefaultPlaceSearch({this.places = PalmasPlaces.destinations});
+  const DefaultPlaceSearch();
 
-  final List<Place> places;
+  static String normalize(String value) {
+    const from = 'áàâãäéèêëíìîïóòôõöúùûüç';
+    const to = 'aaaaaeeeeiiiiooooouuuuc';
+    final lower = value.toLowerCase().trim();
+    final buffer = StringBuffer();
+    for (final char in lower.split('')) {
+      final index = from.indexOf(char);
+      buffer.write(index == -1 ? char : to[index]);
+    }
+    return buffer.toString();
+  }
 
   @override
   Future<List<Place>> search(String query) async {
-    final terms = normalize(query).split(' ').where((t) => t.isNotEmpty);
-    if (terms.isEmpty) return List.unmodifiable(places);
-    return List.unmodifiable(
-      places.where((place) {
-        final text = normalize('${place.name} ${place.address}');
-        return terms.every(text.contains);
-      }),
-    );
-  }
-
-  static const _accents = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
-    'é': 'e', 'ê': 'e', 'è': 'e', 'ë': 'e',
-    'í': 'i', 'î': 'i', 'ì': 'i', 'ï': 'i',
-    'ó': 'o', 'ô': 'o', 'õ': 'o', 'ò': 'o', 'ö': 'o',
-    'ú': 'u', 'û': 'u', 'ù': 'u', 'ü': 'u',
-    'ç': 'c',
-  };
-
-  /// Lower case, no accents, single spaces: "Praça  dos GIRASSÓIS" ->
-  /// "praca dos girassois".
-  static String normalize(String text) {
-    final buffer = StringBuffer();
-    for (final char in text.toLowerCase().split('')) {
-      buffer.write(_accents[char] ?? char);
-    }
-    return buffer.toString().trim().replaceAll(RegExp(r'\s+'), ' ');
+    final q = normalize(query);
+    if (q.isEmpty) return Palmas.places;
+    return [
+      for (final place in Palmas.places)
+        if (normalize(place.name).contains(q) ||
+            normalize(place.address).contains(q))
+          place,
+    ];
   }
 }

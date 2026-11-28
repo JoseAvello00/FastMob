@@ -49,10 +49,8 @@ class StatusChip extends StatelessWidget {
           ],
           Text(
             label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              fontSize: 12,
-              color: color,
-            ),
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(fontSize: 12, color: color),
           ),
         ],
       ),

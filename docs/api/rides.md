@@ -1,15 +1,23 @@
 # Corridas
 
-Todas as rotas exigem `Authorization: Bearer <token>`.
+Todas as rotas exigem `Authorization: Bearer <token>`. A frota da FastMob é
+**100% elétrica**: toda categoria é um veículo elétrico, e as respostas trazem
+quanto CO₂ a corrida evita em comparação a um veículo a combustão.
+
+No app, este contrato é implementado por `RideEstimator` (estimativa) e
+`RideService` (pedido, acompanhamento e cancelamento). Hoje as duas interfaces
+usam versões simuladas (`DefaultRideEstimator`, `DefaultRideService`); a versão
+real troca só a implementação injetada em `AppServices`.
 
 ## Fluxo
 
 ```text
-POST /rides/estimates   → quanto custa e quanto demora, por categoria
+POST /rides/estimates   → quanto custa, quanto demora e quanto CO₂ evita
 POST /rides             → pede a corrida (status: searching)
-GET  /rides/{id}        → o app consulta a cada poucos segundos
+GET  /rides/{id}        → o app consulta a cada 2 segundos
 POST /rides/{id}/cancel → cancela, se ainda for possível
 GET  /rides             → histórico
+POST /rides/{id}/rating → avalia o motorista
 ```
 
 ### Status da corrida
@@ -24,7 +32,7 @@ searching → driver_assigned → driver_arriving → in_progress → completed
 | --- | --- | --- |
 | `searching` | Procurando motorista | “Procurando motorista” |
 | `driver_assigned` | Motorista aceitou | “Motorista confirmado” |
-| `driver_arriving` | Motorista a caminho do embarque | “A caminho” |
+| `driver_arriving` | Motorista a caminho do embarque | “Motorista a caminho” |
 | `in_progress` | Passageiro a bordo | “Em viagem” |
 | `completed` | Chegou ao destino | “Concluída” |
 | `cancelled` | Cancelada por qualquer parte | “Cancelada” |
@@ -32,29 +40,19 @@ searching → driver_assigned → driver_arriving → in_progress → completed
 
 ### Categorias (`category`)
 
-| Valor | Nome no app | Descrição |
-| --- | --- | --- |
-| `fast` | Fast | Carro, a opção mais barata |
-| `comfort` | Conforto | Carros mais novos e espaçosos |
-| `moto` | Moto | Mototáxi |
-| `eco` | Eco | Carro 100% elétrico (diferencial sustentável) |
+| Valor | Nome no app | Veículo típico | CO₂ evitado por km* |
+| --- | --- | --- | --- |
+| `eco` | Eco | Compacto elétrico (BYD Dolphin Mini) | 120 g |
+| `comfort` | Eco Conforto | Sedã elétrico (BYD Seal) | 150 g |
+| `moto` | Moto Elétrica | Moto elétrica (Voltz EVS) | 60 g |
 
-### Impacto ambiental (`co2_grams`, `co2_offset`)
-
-Toda estimativa e toda corrida informam a emissão estimada de CO₂ da viagem.
-Os valores são **ilustrativos** (fatores por km definidos pelo projeto, ver
-`docs/design/tema.md`), não medições.
-
-| Campo | Tipo | Descrição |
-| --- | --- | --- |
-| `co2_grams` | integer | Emissão do escapamento na viagem, em gramas. `0` para `eco`. |
-| `co2_avoided_grams` | integer | Só em `eco`: o que um carro `fast` emitiria na mesma rota. |
-| `co2_offset` | boolean | `true` quando a FastMob compensa a emissão (todas as categorias a combustão). |
+\* Estimativa ilustrativa do que um veículo a combustão da mesma classe
+emitiria. O app calcula `co2_avoided_grams = g/km × distância`.
 
 ## Estimativa
 
-Calcula preço e tempo de chegada para cada categoria disponível. Alimenta a
-lista de `RideOptionCard` da Home.
+Calcula preço, tempo de chegada e CO₂ evitado para cada categoria. Alimenta os
+cartões de categoria (`RideOptionCard`) da Home.
 
 | Item | Valor |
 | --- | --- |
@@ -65,8 +63,8 @@ lista de `RideOptionCard` da Home.
 
 ```json
 {
-  "origin": { "lat": -10.1844, "lng": -48.3336, "address": "Quadra 104 Sul" },
-  "destination": { "lat": -10.2917, "lng": -48.3573, "address": "Aeroporto de Palmas" }
+  "origin": { "lat": -10.1890, "lng": -48.3305, "address": "Quadra 104 Sul" },
+  "destination": { "lat": -10.2915, "lng": -48.3570, "address": "Aeroporto de Palmas" }
 }
 ```
 
@@ -81,53 +79,38 @@ lista de `RideOptionCard` da Home.
 
 ```json
 {
-  "distance_m": 14200,
-  "duration_s": 1260,
+  "distance_m": 15306,
+  "duration_s": 1701,
   "options": [
-    {
-      "category": "fast",
-      "name": "Fast",
-      "description": "Mais barato",
-      "price_cents": 1240,
-      "currency": "BRL",
-      "eta_seconds": 240,
-      "available": true,
-      "co2_grams": 2130,
-      "co2_offset": true
-    },
-    {
-      "category": "comfort",
-      "name": "Conforto",
-      "description": "Carros novos",
-      "price_cents": 1790,
-      "currency": "BRL",
-      "eta_seconds": 360,
-      "available": true,
-      "co2_grams": 2556,
-      "co2_offset": true
-    },
-    {
-      "category": "moto",
-      "name": "Moto",
-      "description": "Mais ágil",
-      "price_cents": 860,
-      "currency": "BRL",
-      "eta_seconds": 180,
-      "available": true,
-      "co2_grams": 1136,
-      "co2_offset": true
-    },
     {
       "category": "eco",
       "name": "Eco",
-      "description": "100% elétrico",
-      "price_cents": 1360,
+      "description": "Compacto elétrico",
+      "price_cents": 3420,
       "currency": "BRL",
-      "eta_seconds": 300,
-      "available": true,
-      "co2_grams": 0,
-      "co2_avoided_grams": 2130,
-      "co2_offset": false
+      "eta_seconds": 240,
+      "co2_avoided_grams": 1837,
+      "available": true
+    },
+    {
+      "category": "comfort",
+      "name": "Eco Conforto",
+      "description": "Sedã elétrico espaçoso",
+      "price_cents": 4610,
+      "currency": "BRL",
+      "eta_seconds": 360,
+      "co2_avoided_grams": 2296,
+      "available": true
+    },
+    {
+      "category": "moto",
+      "name": "Moto Elétrica",
+      "description": "Mais ágil no trânsito",
+      "price_cents": 2390,
+      "currency": "BRL",
+      "eta_seconds": 180,
+      "co2_avoided_grams": 918,
+      "available": true
     }
   ]
 }
@@ -140,17 +123,25 @@ lista de `RideOptionCard` da Home.
 | `options[].category` | string | Ver tabela de categorias. |
 | `options[].price_cents` | integer | Preço estimado, em centavos. |
 | `options[].eta_seconds` | integer | Tempo até o motorista chegar. O app exibe “4 min”. |
-| `options[].available` | boolean | `false` esmaece a opção no app. |
-| `options[].co2_grams` | integer | Emissão estimada da viagem (ver Impacto ambiental). |
-| `options[].co2_avoided_grams` | integer | Só em `eco`. |
-| `options[].co2_offset` | boolean | Emissão compensada pela FastMob. |
+| `options[].co2_avoided_grams` | integer | CO₂ que a corrida evita, em gramas. O app exibe “1,8 kg”. |
+| `options[].available` | boolean | `false` desativa a opção no app. |
+
+**Fórmula da versão simulada** (`DefaultRideEstimator`): distância em linha
+reta × 1,3 (fator de ruas); duração a 9 m/s (~32 km/h); preço =
+máx(mínimo, base + km × preço/km + min × preço/min), arredondado a 10 centavos.
+
+| Categoria | Base | Por km | Por minuto | Mínimo |
+| --- | --- | --- | --- | --- |
+| `eco` | R$ 4,00 | R$ 1,60 | R$ 0,20 | R$ 8,00 |
+| `comfort` | R$ 5,40 | R$ 2,16 | R$ 0,27 | R$ 10,80 |
+| `moto` | R$ 2,80 | R$ 1,12 | R$ 0,14 | R$ 5,60 |
 
 ### Erros
 
 | Status | `error.code` | Quando ocorre |
 | --- | --- | --- |
-| `422` | `validation_failed` | Coordenadas ausentes ou fora do mapa. |
-| `422` | `out_of_service_area` | Origem ou destino fora da área atendida. |
+| `422` | `validation_failed` | Coordenadas ausentes ou inválidas. |
+| `422` | `out_of_service_area` | Origem ou destino fora de Palmas. |
 
 ## Pedir corrida
 
@@ -164,10 +155,10 @@ lista de `RideOptionCard` da Home.
 
 ```json
 {
-  "category": "fast",
-  "origin": { "lat": -10.1844, "lng": -48.3336, "address": "Quadra 104 Sul" },
-  "destination": { "lat": -10.2917, "lng": -48.3573, "address": "Aeroporto de Palmas" },
-  "price_cents": 1240,
+  "category": "eco",
+  "origin": { "lat": -10.1890, "lng": -48.3305, "address": "Quadra 104 Sul" },
+  "destination": { "lat": -10.2915, "lng": -48.3570, "address": "Aeroporto de Palmas" },
+  "price_cents": 3420,
   "payment_method": "pix"
 }
 ```
@@ -185,26 +176,25 @@ lista de `RideOptionCard` da Home.
 {
   "id": "ride_8f3k2",
   "status": "searching",
-  "category": "fast",
-  "origin": { "lat": -10.1844, "lng": -48.3336, "address": "Quadra 104 Sul" },
-  "destination": { "lat": -10.2917, "lng": -48.3573, "address": "Aeroporto de Palmas" },
-  "price_cents": 1240,
+  "category": "eco",
+  "origin": { "lat": -10.1890, "lng": -48.3305, "address": "Quadra 104 Sul" },
+  "destination": { "lat": -10.2915, "lng": -48.3570, "address": "Aeroporto de Palmas" },
+  "price_cents": 3420,
   "currency": "BRL",
   "payment_method": "pix",
-  "co2_grams": 2130,
-  "co2_offset": true,
+  "co2_avoided_grams": 1837,
   "driver": null,
-  "created_at": "2026-10-30T22:15:00Z"
+  "created_at": "2026-11-23T22:15:00Z"
 }
 ```
 
 ### Erros
 
-| Status | `error.code` | Quando ocorre |
-| --- | --- | --- |
-| `409` | `price_changed` | O preço mudou desde a estimativa; o app refaz a estimativa. |
-| `409` | `ride_in_progress` | A pessoa já tem uma corrida ativa. |
-| `422` | `validation_failed` | Campo ausente ou inválido. |
+| Status | `error.code` | Quando ocorre | Tratamento no app |
+| --- | --- | --- | --- |
+| `409` | `price_changed` | O preço mudou desde a estimativa. | Refaz a estimativa. |
+| `409` | `ride_in_progress` | Já existe uma corrida ativa. | “Você já tem uma corrida em andamento.” |
+| `422` | `validation_failed` | Campo ausente ou inválido. | Mensagem genérica. |
 
 ## Acompanhar corrida
 
@@ -212,6 +202,9 @@ lista de `RideOptionCard` da Home.
 | --- | --- |
 | Método | `GET` |
 | Rota | `/rides/{id}` |
+
+O app consulta esta rota a cada 2 segundos enquanto o status é `searching`
+(`SearchingDriverViewModel`) e para quando um motorista aceita.
 
 ### Response — `200 OK`
 
@@ -222,36 +215,40 @@ Mesmo objeto do pedido, com `driver` e `eta_seconds` preenchidos a partir de
 {
   "id": "ride_8f3k2",
   "status": "driver_arriving",
-  "category": "fast",
-  "origin": { "lat": -10.1844, "lng": -48.3336, "address": "Quadra 104 Sul" },
-  "destination": { "lat": -10.2917, "lng": -48.3573, "address": "Aeroporto de Palmas" },
-  "price_cents": 1240,
+  "category": "eco",
+  "origin": { "lat": -10.1890, "lng": -48.3305, "address": "Quadra 104 Sul" },
+  "destination": { "lat": -10.2915, "lng": -48.3570, "address": "Aeroporto de Palmas" },
+  "price_cents": 3420,
   "currency": "BRL",
   "payment_method": "pix",
-  "eta_seconds": 150,
+  "co2_avoided_grams": 1837,
+  "eta_seconds": 240,
   "driver": {
     "id": "drv_77c1",
     "name": "Carlos Souza",
     "rating": 4.9,
-    "photo_url": "https://cdn.fastmob.dev/drivers/drv_77c1.jpg",
+    "photo_url": null,
     "phone": "+5563988880000",
     "vehicle": {
-      "model": "Onix",
-      "color": "Prata",
-      "plate": "QWE-1A23"
+      "model": "BYD Dolphin Mini",
+      "color": "branco",
+      "plate": "RKT-2E31",
+      "electric": true,
+      "battery_percent": 82
     },
     "location": { "lat": -10.1901, "lng": -48.3302, "heading": 212 }
   },
-  "created_at": "2026-10-30T22:15:00Z"
+  "created_at": "2026-11-23T22:15:00Z"
 }
 ```
 
 | Campo | Tipo | Descrição |
 | --- | --- | --- |
 | `eta_seconds` | integer | Quanto falta para o motorista chegar (ou para o destino, se `in_progress`). |
-| `driver.rating` | number | Nota de 0 a 5. Alimenta o `DriverCard`. |
+| `driver.rating` | number | Nota de 0 a 5. O `DriverCard` exibe “4,9”. |
 | `driver.photo_url` | string \| null | Foto; sem ela o app mostra as iniciais. |
-| `driver.vehicle.*` | object | Modelo, cor e placa. |
+| `driver.vehicle.electric` | boolean | Sempre `true` na FastMob. |
+| `driver.vehicle.battery_percent` | integer | Carga da bateria (0–100), exibida no `DriverCard`. |
 | `driver.location` | object | Posição atual e direção (`heading`, em graus). |
 
 ### Erros
@@ -288,9 +285,9 @@ Mesmo objeto do pedido, com `driver` e `eta_seconds` preenchidos a partir de
 
 ### Erros
 
-| Status | `error.code` | Quando ocorre |
-| --- | --- | --- |
-| `409` | `ride_not_cancellable` | A corrida já está em andamento ou concluída. |
+| Status | `error.code` | Quando ocorre | Tratamento no app |
+| --- | --- | --- | --- |
+| `409` | `ride_not_cancellable` | A corrida já está em andamento ou concluída. | Mensagem sob o botão, continua na tela. |
 
 ## Histórico
 
@@ -307,17 +304,22 @@ Mesmo objeto do pedido, com `driver` e `eta_seconds` preenchidos a partir de
     {
       "id": "ride_8f3k2",
       "status": "completed",
-      "category": "fast",
+      "category": "eco",
       "origin": { "address": "Quadra 104 Sul" },
       "destination": { "address": "Aeroporto de Palmas" },
-      "price_cents": 1240,
+      "price_cents": 3420,
       "currency": "BRL",
-      "completed_at": "2026-10-30T22:41:00Z"
+      "co2_avoided_grams": 1837,
+      "completed_at": "2026-11-23T22:41:00Z"
     }
   ],
+  "total_co2_avoided_grams": 48210,
   "next_cursor": null
 }
 ```
+
+`total_co2_avoided_grams` soma todas as corridas concluídas da pessoa, para a
+futura tela de perfil (“Você já evitou 48 kg de CO₂”).
 
 ## Avaliar motorista
 
@@ -327,7 +329,7 @@ Mesmo objeto do pedido, com `driver` e `eta_seconds` preenchidos a partir de
 | Rota | `/rides/{id}/rating` |
 
 ```json
-{ "stars": 5, "comment": "Direção tranquila." }
+{ "stars": 5, "comment": "Carro silencioso e direção tranquila." }
 ```
 
 `stars` é obrigatório (1 a 5); `comment` é opcional. Resposta `204 No Content`.

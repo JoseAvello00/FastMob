@@ -6,9 +6,12 @@ import '../tokens/app_radius.dart';
 import '../tokens/app_spacing.dart';
 import 'price_text.dart';
 
-/// Selectable card of a ride category (Fast, Conforto, Moto, Eco...).
+/// Selectable card of a ride category (Fast, Conforto, Moto...).
 ///
-/// Meant for a horizontal list with a fixed height of about 132.
+/// Sizes itself to its content. For a horizontal list, put the cards in a
+/// `Row(crossAxisAlignment: stretch)` inside `IntrinsicHeight` (and a
+/// horizontal `SingleChildScrollView`) instead of giving the list a fixed
+/// height: a fixed height cuts the card with bigger system fonts.
 class RideOptionCard extends StatelessWidget {
   const RideOptionCard({
     required this.name,
@@ -19,7 +22,6 @@ class RideOptionCard extends StatelessWidget {
     required this.onTap,
     super.key,
     this.selected = false,
-    this.eco = false,
   });
 
   final String name;
@@ -30,25 +32,19 @@ class RideOptionCard extends StatelessWidget {
   final String eta;
   final IconData icon;
   final bool selected;
-
-  /// Electric category: adds a leaf badge and says so to screen readers.
-  final bool eco;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final semantic = context.semanticColors;
-    final muted = semantic.muted;
+    final muted = context.semanticColors.muted;
 
     return Semantics(
       button: true,
       selected: selected,
       excludeSemantics: true,
-      label:
-          '$name, ${PriceText.format(priceCents)}, chega em $eta'
-          '${eco ? ', 100% elétrico' : ''}',
+      label: '$name, ${PriceText.format(priceCents)}, chega em $eta',
       child: AnimatedContainer(
         duration: AppDurations.normal,
         width: 148,
@@ -87,20 +83,9 @@ class RideOptionCard extends StatelessWidget {
                         child: Icon(
                           icon,
                           size: 20,
-                          color: selected
-                              ? scheme.onPrimary
-                              : scheme.onSurface,
+                          color: selected ? scheme.onPrimary : scheme.onSurface,
                         ),
                       ),
-                      if (eco) ...[
-                        const SizedBox(width: AppSpacing.xs),
-                        Icon(
-                          Icons.eco,
-                          key: const Key('ride_option_eco'),
-                          size: 16,
-                          color: semantic.success,
-                        ),
-                      ],
                       const Spacer(),
                       Text(
                         eta,

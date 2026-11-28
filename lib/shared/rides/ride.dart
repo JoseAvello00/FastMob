@@ -1,34 +1,37 @@
 import '../places/place.dart';
 import 'ride_category.dart';
 
-enum PaymentMethod {
-  pix(apiValue: 'pix', label: 'Pix'),
-  card(apiValue: 'card', label: 'Cartão'),
-  cash(apiValue: 'cash', label: 'Dinheiro');
+export 'ride_rating.dart';
+export 'ride_result.dart';
 
-  const PaymentMethod({required this.apiValue, required this.label});
+enum PaymentMethod {
+  pix('pix', 'Pix'),
+  card('card', 'Cartão'),
+  cash('cash', 'Dinheiro');
+
+  const PaymentMethod(this.apiValue, this.label);
 
   final String apiValue;
   final String label;
 }
 
-/// Life cycle of a ride; [apiValue] matches `docs/api/rides.md`.
+/// Life cycle of a ride, as in `docs/api/rides.md`.
 enum RideStatus {
-  searching('searching'),
-  driverAssigned('driver_assigned'),
-  driverArriving('driver_arriving'),
-  inProgress('in_progress'),
-  completed('completed'),
-  cancelled('cancelled'),
-  noDriver('no_driver');
+  searching('searching', 'Procurando motorista'),
+  driverAssigned('driver_assigned', 'Motorista confirmado'),
+  driverArriving('driver_arriving', 'Motorista a caminho'),
+  inProgress('in_progress', 'Em viagem'),
+  completed('completed', 'Concluída'),
+  cancelled('cancelled', 'Cancelada'),
+  noDriver('no_driver', 'Sem motoristas');
 
-  const RideStatus(this.apiValue);
+  const RideStatus(this.apiValue, this.label);
 
   final String apiValue;
+  final String label;
 
-  /// Statuses in which the passenger can still cancel.
-  bool get isCancellable =>
-      this == searching || this == driverAssigned || this == driverArriving;
+  bool get hasDriver =>
+      this == driverAssigned || this == driverArriving || this == inProgress;
 }
 
 class Driver {
@@ -36,19 +39,23 @@ class Driver {
     required this.id,
     required this.name,
     required this.rating,
-    required this.vehicle,
+    required this.vehicleModel,
+    required this.vehicleColor,
     required this.plate,
-    this.photoUrl,
+    required this.batteryPercent,
   });
 
   final String id;
   final String name;
   final double rating;
-
-  /// Model and color ("BYD Dolphin Mini branco").
-  final String vehicle;
+  final String vehicleModel;
+  final String vehicleColor;
   final String plate;
-  final String? photoUrl;
+
+  /// Charge of the electric vehicle, 0 to 100.
+  final int batteryPercent;
+
+  String get vehicle => '$vehicleModel $vehicleColor'.trim();
 }
 
 class Ride {
@@ -60,7 +67,7 @@ class Ride {
     required this.destination,
     required this.priceCents,
     required this.paymentMethod,
-    this.co2Grams = 0,
+    required this.co2AvoidedGrams,
     this.driver,
     this.etaSeconds,
   });
@@ -72,10 +79,11 @@ class Ride {
   final Place destination;
   final int priceCents;
   final PaymentMethod paymentMethod;
-  final int co2Grams;
+  final int co2AvoidedGrams;
   final Driver? driver;
 
-  /// Time until the driver arrives, once there is one.
+  /// Time for the driver to arrive (or to reach the destination while
+  /// `inProgress`).
   final int? etaSeconds;
 
   Ride copyWith({RideStatus? status, Driver? driver, int? etaSeconds}) {
@@ -87,7 +95,7 @@ class Ride {
       destination: destination,
       priceCents: priceCents,
       paymentMethod: paymentMethod,
-      co2Grams: co2Grams,
+      co2AvoidedGrams: co2AvoidedGrams,
       driver: driver ?? this.driver,
       etaSeconds: etaSeconds ?? this.etaSeconds,
     );

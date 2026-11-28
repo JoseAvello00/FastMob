@@ -1,164 +1,211 @@
+import 'package:fastmob/shared/places/place.dart';
+import 'package:fastmob/shared/rides/ride.dart';
+import 'package:fastmob/shared/rides/ride_category.dart';
+import 'package:fastmob/shared/rides/ride_service.dart';
 import 'package:fastmob/scenes/searching_driver/searching_driver_coordinator.dart';
 import 'package:fastmob/scenes/searching_driver/searching_driver_view.dart';
 import 'package:fastmob/scenes/searching_driver/searching_driver_view_model.dart';
-import 'package:fastmob/shared/map/city_map.dart';
-import 'package:fastmob/shared/rides/ride.dart';
-import 'package:fastmob/shared/rides/ride_result.dart';
-import 'package:fastmob/shared/rides/ride_service.dart';
+import 'package:fastmob_design_system/fastmob_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../fakes.dart';
 
-class _FakeCoordinator implements SearchingDriverCoordinator {
-  int homes = 0;
+class _FakeSearchingCoordinator implements SearchingDriverCoordinator {
+  int backToHomeCalls = 0;
+  final List<Ride> ratingsShown = [];
 
   @override
-  void showHome(BuildContext context) => homes++;
+  void backToHome(BuildContext context) => backToHomeCalls++;
+
+  @override
+  void showRating(BuildContext context, Ride ride) => ratingsShown.add(ride);
 }
 
-const _driver = Driver(
-  id: 'd1',
-  name: 'Fernanda Alves',
-  rating: 5,
-  vehicle: 'BYD Dolphin Mini branco',
-  plate: 'ECO-0E01',
+Ride _ride({RideStatus status = RideStatus.searching, Driver? driver}) => Ride(
+  id: 'ride_1',
+  status: status,
+  category: RideCategory.eco,
+  origin: Palmas.myLocation,
+  destination: Palmas.places.first,
+  priceCents: 1240,
+  paymentMethod: PaymentMethod.pix,
+  co2AvoidedGrams: 850,
+  driver: driver,
+  etaSeconds: driver == null ? null : 240,
 );
 
-SearchingDriverViewModel _viewModel(
-  RideService service, {
-  SearchingDriverCoordinator? coordinator,
-  Duration pollInterval = const Duration(seconds: 2),
-}) => SearchingDriverViewModel(
-  ride: testRide(),
-  rideService: service,
-  coordinator: coordinator ?? _FakeCoordinator(),
-  pollInterval: pollInterval,
-);
+final _driver = DefaultRideService.driverFor(RideCategory.eco);
 
 void main() {
-  setUpAll(() => CityMap.debugDisableTiles = true);
+  setUp(disableMapTiles);
 
-  group('SearchingDriverViewModel', () {
-    test('keeps searching until a driver is assigned', () async {
-      final service = FakeRideService()
-        ..fetchResults = [
-          RideSuccess(testRide()),
-          RideSuccess(
-            testRide(status: RideStatus.driverAssigned, driver: _driver),
-          ),
-        ];
-      final viewModel = _viewModel(service);
+  group('SearchingDriver', () {
+    late ScriptedRideService service;
+    late _FakeSearchingCoordinator coordinator;
 
-      await viewModel.poll();
-      expect(viewModel.isSearching, isTrue);
-
-      await viewModel.poll();
-      expect(viewModel.isSearching, isFalse);
-      expect(viewModel.driver!.name, 'Fernanda Alves');
-      viewModel.dispose();
+    setUp(() {
+      service = ScriptedRideService();
+      coordinator = _FakeSearchingCoordinator();
     });
 
-    test('a failed poll keeps the ride and shows the message', () async {
-      final service = FakeRideService()
-        ..fetchResults = [const RideFailure('Sem conexão.')];
-      final viewModel = _viewModel(service);
+    SearchingDriverViewModel viewModel() => SearchingDriverViewModel(
+      ride: _ride(),
+      rideService: service,
+      coordinator: coordinator,
+      pollInterval: const Duration(seconds: 2),
+    );
 
-      await viewModel.poll();
-      expect(viewModel.errorMessage, 'Sem conexão.');
-      expect(viewModel.isSearching, isTrue);
-      viewModel.dispose();
+    test('poll follows the ride until it is completed', () async {
+      service.fetchAnswers.addAll([
+        RideSuccess(_ride()),
+        RideSuccess(_ride(status: RideStatus.driverArriving, driver: _driver)),
+        RideSuccess(_ride(status: RideStatus.inProgress, driver: _driver)),
+        RideSuccess(_ride(status: RideStatus.completed, driver: _driver)),
+      ]);
+      final vm = viewModel();
+
+      await vm.poll();
+      expect(vm.isSearching, isTrue);
+      expect(vm.canCancel, isTrue);
+
+      await vm.poll();
+      expect(vm.hasDriver, isTrue);
+      expect(vm.ride.driver?.name, _driver.name);
+      expect(vm.canCancel, isTrue);
+
+      await vm.poll();
+      expect(vm.isInProgress, isTrue);
+      expect(vm.canCancel, isFalse);
+
+      await vm.poll();
+      expect(vm.isCompleted, isTrue);
+
+      // No more polling once the ride is over.
+      await vm.poll();
+      expect(service.fetchCalls, 4);
+      vm.dispose();
     });
 
-    test('cancel asks the server', () async {
-      final service = FakeRideService();
-      final viewModel = _viewModel(service);
-
-      expect(await viewModel.cancel(), isTrue);
-      expect(service.cancelCalls, 1);
-      expect(viewModel.status, RideStatus.cancelled);
-      expect(viewModel.canCancel, isFalse);
-      viewModel.dispose();
+    test('a failed poll keeps the last ride and the error', () async {
+      service.fetchAnswers.addAll([
+        RideSuccess(_ride(status: RideStatus.inProgress, driver: _driver)),
+        const RideFailure('Sem conexão.'),
+      ]);
+      final vm = viewModel();
+      await vm.poll();
+      await vm.poll();
+      expect(vm.isInProgress, isTrue);
+      expect(vm.errorMessage, 'Sem conexão.');
+      vm.dispose();
     });
 
-    test('polls after dispose are ignored', () async {
-      final service = FakeRideService();
-      final viewModel = _viewModel(service)..dispose();
-      await viewModel.poll();
-      expect(service.fetchCalls, 0);
-    });
-  });
-
-  group('SearchingDriverView', () {
-    Future<void> pumpSearching(
-      WidgetTester tester,
-      SearchingDriverViewModel viewModel,
+    testWidgets('in progress shows the trip without cancel, then rates', (
+      tester,
     ) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(app(SearchingDriverView(viewModel: viewModel)));
-    }
+      useScreenSize(tester);
+      service.fetchAnswers.addAll([
+        RideSuccess(_ride(status: RideStatus.inProgress, driver: _driver)),
+        RideSuccess(_ride(status: RideStatus.completed, driver: _driver)),
+      ]);
 
-    testWidgets('searches, then shows the driver', (tester) async {
-      final service = FakeRideService()
-        ..fetchResults = [
-          RideSuccess(testRide()),
-          RideSuccess(
-            testRide(status: RideStatus.driverAssigned, driver: _driver),
-          ),
-        ];
-      await pumpSearching(tester, _viewModel(service));
-
-      expect(find.text('Procurando motorista'), findsOneWidget);
-      expect(find.byKey(const Key('searching_progress')), findsOneWidget);
-
-      // The pulse repeats forever: pump() with a duration, never
-      // pumpAndSettle().
+      await tester.pumpWidget(app(SearchingDriverView(viewModel: viewModel())));
       await tester.pump(const Duration(seconds: 2));
       await tester.pump();
-      expect(find.byKey(const Key('searching_driver')), findsNothing);
+
+      expect(find.byKey(const Key('in_trip_panel')), findsOneWidget);
+      expect(find.text('A caminho do destino'), findsOneWidget);
+      expect(find.textContaining('Em viagem'), findsOneWidget);
+      expect(find.byKey(const Key('searching_cancel')), findsNothing);
+      expect(find.byType(ImpactCard), findsOneWidget);
+      expect(coordinator.ratingsShown, isEmpty);
 
       await tester.pump(const Duration(seconds: 2));
       await tester.pump();
-      expect(find.text('Motorista a caminho'), findsOneWidget);
-      expect(find.byKey(const Key('searching_driver')), findsOneWidget);
-      expect(find.text('BYD Dolphin Mini branco'), findsOneWidget);
-      expect(find.text('Chega em 5 min'), findsOneWidget);
-      expect(find.byKey(const Key('searching_progress')), findsNothing);
 
-      // No more polls once the driver is known.
-      final calls = service.fetchCalls;
-      await tester.pump(const Duration(seconds: 6));
-      expect(service.fetchCalls, calls);
+      expect(coordinator.ratingsShown, hasLength(1));
+      expect(coordinator.ratingsShown.single.status, RideStatus.completed);
+
+      // More rebuilds never open the rating twice.
+      await tester.pump(const Duration(seconds: 2));
+      expect(coordinator.ratingsShown, hasLength(1));
     });
 
-    testWidgets('cancel goes back home', (tester) async {
-      final service = FakeRideService();
-      final coordinator = _FakeCoordinator();
-      await pumpSearching(
-        tester,
-        _viewModel(service, coordinator: coordinator),
+    testWidgets('a ride that ends while arriving still opens the rating', (
+      tester,
+    ) async {
+      useScreenSize(tester);
+      service.fetchAnswers.addAll([
+        RideSuccess(_ride(status: RideStatus.driverArriving, driver: _driver)),
+        RideSuccess(_ride(status: RideStatus.completed, driver: _driver)),
+      ]);
+
+      await tester.pumpWidget(app(SearchingDriverView(viewModel: viewModel())));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.byKey(const Key('searching_cancel')), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(coordinator.ratingsShown, hasLength(1));
+    });
+
+    testWidgets('back does not leave the trip', (tester) async {
+      useScreenSize(tester);
+      service.fetchAnswers.add(
+        RideSuccess(_ride(status: RideStatus.inProgress, driver: _driver)),
+      );
+      await tester.pumpWidget(app(SearchingDriverView(viewModel: viewModel())));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byKey(const Key('in_trip_panel')), findsOneWidget);
+    });
+
+    testWidgets('pulses while searching, then shows the driver', (
+      tester,
+    ) async {
+      useScreenSize(tester);
+      service.fetchAnswers.add(
+        RideSuccess(_ride(status: RideStatus.driverArriving, driver: _driver)),
       );
 
+      await tester.pumpWidget(app(SearchingDriverView(viewModel: viewModel())));
+      expect(find.byKey(const Key('searching_panel')), findsOneWidget);
+      expect(find.text('Procurando motorista'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2)); // timer fires
+      await tester.pump(); // answer arrives
+
+      expect(find.byKey(const Key('driver_found_panel')), findsOneWidget);
+      expect(find.byType(DriverCard), findsOneWidget);
+      expect(find.byKey(const Key('driver_battery')), findsOneWidget);
+      expect(find.text(_driver.plate), findsOneWidget);
+    });
+
+    testWidgets('cancelling returns to the Home', (tester) async {
+      useScreenSize(tester);
+      service.cancelAnswer = RideSuccess(_ride(status: RideStatus.cancelled));
+
+      await tester.pumpWidget(app(SearchingDriverView(viewModel: viewModel())));
       await tester.tap(find.byKey(const Key('searching_cancel')));
       await tester.pump();
 
-      expect(service.cancelCalls, 1);
-      expect(coordinator.homes, 1);
+      expect(coordinator.backToHomeCalls, 1);
     });
 
-    testWidgets('the back button does not leave the screen', (tester) async {
-      await pumpSearching(tester, _viewModel(FakeRideService()));
+    testWidgets('a failed cancel shows the message', (tester) async {
+      useScreenSize(tester);
+      service.cancelAnswer = const RideFailure('Não foi possível cancelar.');
 
-      expect(
-        find.byWidgetPredicate((w) => w is PopScope && !w.canPop),
-        findsOneWidget,
-      );
-
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      await navigator.maybePop();
+      await tester.pumpWidget(app(SearchingDriverView(viewModel: viewModel())));
+      await tester.tap(find.byKey(const Key('searching_cancel')));
       await tester.pump();
-      expect(find.byType(SearchingDriverView), findsOneWidget);
+
+      expect(find.text('Não foi possível cancelar.'), findsOneWidget);
+      expect(coordinator.backToHomeCalls, 0);
     });
   });
 }

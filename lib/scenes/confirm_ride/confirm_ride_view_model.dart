@@ -1,14 +1,12 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../shared/rides/ride.dart';
 import '../../shared/rides/ride_estimate.dart';
-import '../../shared/rides/ride_result.dart';
 import '../../shared/rides/ride_service.dart';
 import '../../shared/safe_notifier.dart';
 import 'confirm_ride_coordinator.dart';
 
-/// State and actions of the confirmation: payment method and the request.
+/// Summary of the chosen ride, payment choice and the request itself.
 class ConfirmRideViewModel extends ChangeNotifier with SafeNotifier {
   ConfirmRideViewModel({
     required this.draft,
@@ -20,38 +18,32 @@ class ConfirmRideViewModel extends ChangeNotifier with SafeNotifier {
   final RideService _rideService;
   final ConfirmRideCoordinator _coordinator;
 
-  PaymentMethod _paymentMethod = PaymentMethod.pix;
-  bool _isSubmitting = false;
+  PaymentMethod _payment = PaymentMethod.pix;
+  bool _isRequesting = false;
   String? _errorMessage;
   Ride? _ride;
 
-  PaymentMethod get paymentMethod => _paymentMethod;
-  bool get isSubmitting => _isSubmitting;
+  PaymentMethod get paymentMethod => _payment;
+  bool get isRequesting => _isRequesting;
   String? get errorMessage => _errorMessage;
 
-  /// The requested ride, once the request succeeds.
+  /// The ride created by [submit], or null.
   Ride? get ride => _ride;
 
-  bool get isElectric => draft.quote.category.isElectric;
-
   void selectPaymentMethod(PaymentMethod method) {
-    _paymentMethod = method;
+    _payment = method;
     notifyListeners();
   }
 
-  /// Requests the ride. Returns true on success, like the login.
   Future<bool> submit() async {
-    if (_isSubmitting) return false;
-    _isSubmitting = true;
+    if (_isRequesting) return false;
+    _isRequesting = true;
     _errorMessage = null;
     notifyListeners();
 
-    final result = await _rideService.requestRide(
-      draft: draft,
-      paymentMethod: _paymentMethod,
-    );
+    final result = await _rideService.requestRide(draft, _payment);
 
-    _isSubmitting = false;
+    _isRequesting = false;
     switch (result) {
       case RideSuccess(:final ride):
         _ride = ride;
