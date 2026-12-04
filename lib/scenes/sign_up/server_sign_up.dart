@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../shared/api_config.dart';
+import '../../shared/session/user_session.dart';
 import 'sign_up_result.dart';
 
 /// Data sent to create an account.
@@ -13,6 +14,7 @@ class SignUpRequest {
     required this.email,
     required this.phoneDigits,
     required this.password,
+    this.role = UserRole.passenger,
   });
 
   final String name;
@@ -21,6 +23,7 @@ class SignUpRequest {
   /// DDD + number, digits only ("63999990000").
   final String phoneDigits;
   final String password;
+  final UserRole role;
 
   /// Body of `POST /auth/register` (phone in E.164).
   Map<String, Object> toJson() => {
@@ -28,6 +31,7 @@ class SignUpRequest {
     'email': email,
     'phone': '+55$phoneDigits',
     'password': password,
+    'role': role.apiValue,
   };
 }
 
@@ -36,24 +40,30 @@ abstract interface class ServerSignUp {
   Future<SignUpResult> register(SignUpRequest request);
 }
 
-/// Offline [ServerSignUp] (mock). The demo account e-mail is already taken.
+/// Offline [ServerSignUp] (mock). The demo accounts' e-mails are taken.
 class DefaultServerSignUp implements ServerSignUp {
   const DefaultServerSignUp({this.delay = const Duration(milliseconds: 700)});
 
   static const takenEmail = 'ana@fastmob.dev';
+  static const takenDriverEmail = 'carlos@fastmob.dev';
 
   final Duration delay;
 
   @override
   Future<SignUpResult> register(SignUpRequest request) async {
     if (delay > Duration.zero) await Future<void>.delayed(delay);
-    if (request.email.toLowerCase() == takenEmail) {
+    final email = request.email.toLowerCase();
+    if (email == takenEmail || email == takenDriverEmail) {
       return const SignUpFailure(
         'Já existe uma conta com este e-mail.',
         field: SignUpField.email,
       );
     }
-    return SignUpSuccess(token: 'mock-token', userName: request.name);
+    return SignUpSuccess(
+      token: 'mock-token',
+      userName: request.name,
+      role: request.role,
+    );
   }
 }
 
@@ -101,6 +111,7 @@ class ServerSignUpReal implements ServerSignUp {
         return SignUpSuccess(
           token: json['token'] as String,
           userName: user['name'] as String,
+          role: UserRole.fromApi(user['role']),
         );
       case 409:
         return const SignUpFailure(

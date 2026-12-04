@@ -15,8 +15,31 @@ abstract final class MapTiles {
   static const String attribution = '© OpenStreetMap';
 }
 
+/// Extra point drawn on a [CityMap], such as a charging station.
+class CityMapPin {
+  const CityMapPin({
+    required this.id,
+    required this.point,
+    this.icon = Icons.ev_station_rounded,
+    this.label,
+    this.onTap,
+    this.highlighted = false,
+  });
+
+  final String id;
+  final LatLng point;
+  final IconData icon;
+
+  /// Tooltip text (also read by screen readers).
+  final String? label;
+  final VoidCallback? onTap;
+
+  /// Drawn bigger, for the selected pin.
+  final bool highlighted;
+}
+
 /// Map of Palmas with the origin, an optional destination and the line
-/// between them.
+/// between them, plus optional [pins].
 ///
 /// The camera fits both points inside the area left by [padding] (pass the
 /// height of the panels drawn over the map). Changing [destination] rebuilds
@@ -29,6 +52,8 @@ class CityMap extends StatefulWidget {
     this.padding = EdgeInsets.zero,
     this.interactive = true,
     this.pulseOrigin = false,
+    this.pins = const [],
+    this.fitPins = false,
   });
 
   final LatLng origin;
@@ -38,6 +63,12 @@ class CityMap extends StatefulWidget {
 
   /// Animated rings around the origin while looking for a driver.
   final bool pulseOrigin;
+
+  /// Extra markers (green, electric): charging stations of the driver area.
+  final List<CityMapPin> pins;
+
+  /// Fit the camera to the pins too (otherwise only origin + destination).
+  final bool fitPins;
 
   /// Tests set this to skip network tiles.
   @visibleForTesting
@@ -87,14 +118,20 @@ class _CityMapState extends State<CityMap> with SingleTickerProviderStateMixin {
 
     final options = MapOptions(
       initialCameraFit: CameraFit.coordinates(
-        coordinates: [widget.origin, ?destination],
+        coordinates: [
+          widget.origin,
+          ?destination,
+          if (widget.fitPins) ...widget.pins.map((pin) => pin.point),
+        ],
         padding: widget.padding + const EdgeInsets.all(56),
         maxZoom: 15.5,
       ),
       minZoom: 11,
       maxZoom: 18,
       backgroundColor: scheme.surfaceContainerHighest,
-      cameraConstraint: CameraConstraint.contain(
+      // Keeps the map on Palmas. `containCenter` (not `contain`) so a wide
+      // screen fitting all charging stations is still a valid camera.
+      cameraConstraint: CameraConstraint.containCenter(
         bounds: LatLngBounds(
           Palmas.serviceAreaSouthWest,
           Palmas.serviceAreaNorthEast,
@@ -133,6 +170,13 @@ class _CityMapState extends State<CityMap> with SingleTickerProviderStateMixin {
               ),
             MarkerLayer(
               markers: [
+                for (final pin in widget.pins)
+                  Marker(
+                    point: pin.point,
+                    width: pin.highlighted ? 52 : 40,
+                    height: pin.highlighted ? 52 : 40,
+                    child: _PinMarker(pin: pin),
+                  ),
                 Marker(
                   point: widget.origin,
                   width: 96,
@@ -249,5 +293,46 @@ class _DestinationPin extends StatelessWidget {
         Container(width: 3, height: 14, color: scheme.onSurface),
       ],
     );
+  }
+}
+
+class _PinMarker extends StatelessWidget {
+  const _PinMarker({required this.pin});
+
+  final CityMapPin pin;
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    final scheme = Theme.of(context).colorScheme;
+    final color = pin.highlighted ? scheme.primary : semantic.success;
+    final marker = Container(
+      key: Key('map_pin_${pin.id}'),
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 6)],
+      ),
+      child: Icon(
+        pin.icon,
+        color: Colors.white,
+        size: pin.highlighted ? 26 : 20,
+      ),
+    );
+    final tappable = pin.onTap == null
+        ? marker
+        : GestureDetector(onTap: pin.onTap, child: marker);
+    final label = pin.label;
+    return label == null
+        ? tappable
+        : Tooltip(
+            message: label,
+            child: Semantics(
+              label: label,
+              button: pin.onTap != null,
+              child: tappable,
+            ),
+          );
   }
 }

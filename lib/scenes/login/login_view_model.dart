@@ -60,8 +60,8 @@ class LoginViewModel extends ChangeNotifier with SafeNotifier {
 
     _isLoading = false;
     switch (result) {
-      case LoginSuccess(:final token, :final userName):
-        _session = UserSession(token: token, name: userName);
+      case LoginSuccess(:final token, :final userName, :final role):
+        _session = UserSession(token: token, name: userName, role: role);
       case LoginFailure(:final message):
         _errorMessage = message;
     }

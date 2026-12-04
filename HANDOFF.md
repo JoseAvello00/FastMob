@@ -37,8 +37,8 @@ Requisitos da disciplina:
 - Flutter, Dart `^3.13.1`. Usa parâmetros nomeados privados
   (`required this._service`) e elementos null-aware (`[a, ?b]`).
 - **Compilado e testado no computador do usuário** (Flutter 3.47.9, Dart
-  3.13.7): `flutter test` do app passa (83 testes); design system passa (49)
-  fora os 4 testes mortos da “carteira”.
+  3.13.7): `flutter test` do app passa (127 testes); design system (55) e
+  catálogo (62) também.
 - **Spec Kit** instalado (`specify-cli`, integração Claude, scripts PowerShell):
   constituição em `.specify/memory/constitution.md`, skills `/speckit-*` em
   `.claude/skills/`, features em `specs/NNN-nome/`. Toda feature nova passa por
@@ -73,7 +73,36 @@ Requisitos da disciplina:
   junção `C:\dev\FastMob` (aponta para a mesma pasta) para `flutter run` no
   emulador `Flutter_Android_36`. Web e testes funcionam no caminho original.
 
-## 4. Estado atual (Sprint 2 concluída)
+## 4. Estado atual (Sprint 2 + projeto final: modo motorista)
+
+### Modo motorista (feature 003, `specs/003-driver-mode`)
+
+- **Duas contas:** `UserSession.role` (`UserRole.passenger` | `driver`), vindo
+  de `LoginSuccess`/`SignUpSuccess` (API: `user.role`). Cadastro tem
+  "Quero viajar | Quero dirigir". Demo: `ana@fastmob.dev` (passageira) e
+  `carlos@fastmob.dev` (motorista), senha `123456`. `RoleHome` (em
+  `lib/scenes/role_home.dart`) é o único lugar que decide a área; os
+  coordinators de login e cadastro usam `RoleHome.open`.
+- **`lib/shared/driver/`:** `EvModels` (7 modelos elétricos com bateria e
+  autonomia), `Vehicle` (placa Mercosul/antiga, ano 2015..atual+1),
+  `ChargingStations.all` (6 eletropostos **fictícios** de Palmas),
+  `DriverProfile`/`RideOffer`/`RechargeQuote`/`RechargeReceipt`,
+  `gamification.dart` (regras puras: níveis Bronze 0/5%, Prata 500/10%,
+  Ouro 1500/15%, Diamante 3000/20%; desconto = nível + parceiro, máx. 40%;
+  pontos; 3 missões com bônus pago uma vez; 4 selos), `DriverService` +
+  `DefaultDriverService` (em memória: ofertas a cada 2 consultas, motorista
+  fica com 80%, corrida gasta 2–6% de bateria, offline abaixo de 15%,
+  recarga exige check-in e limita ao espaço livre), `BatteryBar`.
+- **Cenas:** `driver_home` (abas Dirigir, Eletropostos, Conquistas, Veículo;
+  polling de ofertas a cada 4 s; avisos de corrida/subida de nível em
+  `SnackBar`), `vehicle_form`, `charging_station`. Coordinators devolvem
+  `Future` e a área recarrega o perfil quando a cena empilhada fecha.
+- **`CityMap`:** `pins` (`CityMapPin`) + `fitPins`; restrição de câmera agora
+  `containCenter` (com `contain`, enquadrar todos os postos numa tela larga
+  disparava asserção do `flutter_map`).
+- **DS:** `LevelProgressCard` e `ChargingStationTile` (grupo "Motorista" no
+  catálogo).
+- **API:** `docs/api/driver.md` (contrato completo) e `role` em `auth.md`.
 
 ### Arquitetura
 
@@ -156,6 +185,10 @@ abas, Home, confirmação e busca de motorista, `ServerSignUpReal` com
 telas com mapa pulsante ou spinner.
 
 ## 5. Próximos passos sugeridos
+
+0. Modo motorista: persistir perfil/pontos (hoje some ao fechar o app),
+   viagem do motorista passo a passo (buscar passageiro → em viagem) ligada à
+   corrida do passageiro, check-in por GPS real.
 
 Lista completa e priorizada em [docs/roadmap.md](docs/roadmap.md).
 

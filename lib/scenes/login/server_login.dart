@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../shared/api_config.dart';
+import '../../shared/session/user_session.dart';
 import 'login_result.dart';
 
 /// Authentication backend used by the login scene.
@@ -15,12 +16,21 @@ abstract interface class ServerLogin {
 }
 
 /// Offline [ServerLogin] (mock) for development and previews: no network,
-/// accepts only the test account after a short simulated delay.
+/// accepts only the demo accounts after a short simulated delay.
 class DefaultServerLogin implements ServerLogin {
   const DefaultServerLogin({this.delay = const Duration(milliseconds: 600)});
 
+  /// Passenger demo account.
   static const email = 'ana@fastmob.dev';
+
+  /// Driver demo account.
+  static const driverEmail = 'carlos@fastmob.dev';
   static const password = '123456';
+
+  static const _accounts = {
+    email: ('Ana Ribeiro', UserRole.passenger),
+    driverEmail: ('Carlos Souza', UserRole.driver),
+  };
 
   final Duration delay;
 
@@ -33,11 +43,12 @@ class DefaultServerLogin implements ServerLogin {
     if (email.isEmpty || password.isEmpty) {
       return const LoginFailure('Informe e-mail e senha.');
     }
-    if (email != DefaultServerLogin.email ||
-        password != DefaultServerLogin.password) {
+    final account = _accounts[email.trim().toLowerCase()];
+    if (account == null || password != DefaultServerLogin.password) {
       return const LoginFailure('E-mail ou senha incorretos.');
     }
-    return const LoginSuccess(token: 'mock-token', userName: 'Ana Ribeiro');
+    final (name, role) = account;
+    return LoginSuccess(token: 'mock-token', userName: name, role: role);
   }
 }
 
@@ -87,6 +98,7 @@ class ServerLoginReal implements ServerLogin {
         return LoginSuccess(
           token: json['token'] as String,
           userName: user['name'] as String,
+          role: UserRole.fromApi(user['role']),
         );
       case 401:
         return const LoginFailure('E-mail ou senha incorretos.');

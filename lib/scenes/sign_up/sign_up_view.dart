@@ -2,6 +2,7 @@ import 'package:fastmob_design_system/fastmob_design_system.dart';
 import 'package:flutter/material.dart';
 
 import '../../shared/format.dart';
+import '../../shared/session/user_session.dart';
 import 'sign_up_result.dart';
 import 'sign_up_view_model.dart';
 
@@ -46,7 +47,41 @@ class _SignUpViewState extends State<SignUpView> {
               'Leva menos de um minuto. Toda corrida é 100% elétrica.',
               style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
-            const Gap.xl(),
+            const Gap.lg(),
+            Text(
+              'Como você vai usar o FastMob?',
+              style: theme.textTheme.titleSmall,
+            ),
+            const Gap.sm(),
+            SegmentedButton<UserRole>(
+              key: const Key('signup_role'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: UserRole.passenger,
+                  label: Text('Quero viajar'),
+                  icon: Icon(Icons.hail_rounded),
+                ),
+                ButtonSegment(
+                  value: UserRole.driver,
+                  label: Text('Quero dirigir'),
+                  icon: Icon(Icons.electric_car_outlined),
+                ),
+              ],
+              selected: {viewModel.role},
+              onSelectionChanged: (selection) =>
+                  viewModel.onRoleChanged(selection.first),
+            ),
+            if (viewModel.role == UserRole.driver) ...[
+              const Gap.xs(),
+              Text(
+                'Conta de motorista: cadastre seu carro elétrico, receba '
+                'corridas e ganhe desconto nos eletropostos.',
+                key: const Key('signup_driver_hint'),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+            const Gap.lg(),
             AppTextField(
               key: const Key('signup_name'),
               label: 'Nome completo',

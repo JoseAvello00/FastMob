@@ -56,3 +56,14 @@ class BrazilianPhoneFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// Uppercases what is typed (vehicle plates).
+class UpperCaseFormatter extends TextInputFormatter {
+  const UpperCaseFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => newValue.copyWith(text: newValue.text.toUpperCase());
+}

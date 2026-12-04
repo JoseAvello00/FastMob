@@ -1,17 +1,30 @@
 # FastMob
 
 Aplicativo Flutter de mobilidade urbana **100% elétrica** para Palmas (TO), no
-estilo 99/Uber: crie sua conta, escolha o destino no mapa, veja o preço e o
-CO₂ que a corrida evita, confirme e acompanhe o motorista elétrico chegando.
+estilo 99/Uber, com **duas contas**:
+
+- **Passageiro**: escolhe o destino no mapa, vê o preço e o CO₂ que a corrida
+  evita, confirma, acompanha o motorista elétrico e avalia.
+- **Motorista**: cadastra o carro elétrico, fica online e aceita corridas, vê
+  **eletropostos fictícios** de Palmas no mapa e recarrega com desconto, sobe
+  de nível com **pontos verdes** (gamificação: níveis, missões e selos).
 
 ## Fluxo
 
 ```text
+Passageiro
 Entrar | Criar conta  →  Home (mapa + destino + categoria)
                       →  Confirmar corrida  →  Procurando motorista
                                             →  Motorista a caminho
                                             →  Em viagem
                                             →  Avaliação  →  Home (aviso do CO₂ evitado)
+
+Motorista
+Entrar | Criar conta ("Quero dirigir")  →  Área do motorista
+    Dirigir       mapa com eletropostos, online/offline, bateria, ganhos, ofertas
+    Eletropostos  lista por distância com desconto  →  Eletroposto (check-in, kWh, recibo)
+    Conquistas    nível, missões com bônus, selos, regras dos pontos
+    Veículo       carro elétrico  →  Cadastrar/Editar carro · Sair
 ```
 
 ## Estrutura
@@ -27,7 +40,9 @@ lib/
     places/                 # Place, lugares de Palmas, busca
     rides/                  # categorias elétricas, estimativa, corrida,
                             # RideResult e RideService
-    session/                # UserSession (token + nome)
+    session/                # UserSession (token, nome e tipo: passageiro/motorista)
+    driver/                 # motorista: veículo, eletropostos fictícios, perfil,
+                            # gamificação (níveis, pontos, missões) e DriverService
     safe_notifier.dart
   scenes/
     auth/                   # tela com as abas Entrar | Criar conta
@@ -37,6 +52,11 @@ lib/
     confirm_ride/           # ConfirmRideScene
     searching_driver/       # SearchingDriverScene (procurando, a caminho, em viagem)
     rate_ride/              # RateRideScene (estrelas + comentário, ou pular)
+    role_home.dart          # abre a área certa pelo tipo de conta
+    driver_home/            # DriverHomeScene: abas Dirigir, Eletropostos,
+                            # Conquistas e Veículo
+    vehicle_form/           # VehicleFormScene (cadastrar/editar carro)
+    charging_station/       # ChargingStationScene (check-in e recarga com desconto)
 packages/design_system/     # SUBMÓDULO git: design system + catálogo (example/)
                             # repositório: JoseAvello00/fastmob-design-system
 docs/
@@ -50,11 +70,12 @@ test/                       # fakes.dart, shared/ e scenes/
 | Padrão | Onde |
 | --- | --- |
 | MVVM | Cada View observa sua ViewModel (`ChangeNotifier`) com `ListenableBuilder` |
-| Factory | `LoginFactory`, `SignUpFactory`, `HomeFactory`, `ConfirmRideFactory`, `SearchingDriverFactory`, `AuthFactory` montam as cenas |
+| Factory | `LoginFactory`, `SignUpFactory`, `HomeFactory`, `ConfirmRideFactory`, `SearchingDriverFactory`, `RateRideFactory`, `AuthFactory`, `DriverHomeFactory`, `VehicleFormFactory`, `ChargingStationFactory` montam as cenas |
 | Injeção de dependências | ViewModels recebem serviço + coordinator pelo construtor; `AppServices` é criado uma vez no `main` |
 | Coordinator | Cada cena tem um `…Coordinator`; a View nunca conhece a próxima tela |
-| Strategy | `ServerLogin`, `ServerSignUp`, `PlaceSearch`, `RideEstimator`, `RideService`: interface + versão simulada (e real, no login e cadastro) |
-| Result (sealed class) | `LoginResult`, `SignUpResult`, `RideResult` |
+| Strategy | `ServerLogin`, `ServerSignUp`, `PlaceSearch`, `RideEstimator`, `RideService`, `DriverService`: interface + versão simulada (e real, no login e cadastro) |
+| Result (sealed class) | `LoginResult`, `SignUpResult`, `RideResult`, `RatingResult`, `DriverResult`, `OfferResult`, `TripResult`, `RechargeResult` |
+| Roteamento por papel | `RoleHome` decide Home (passageiro) ou área do motorista |
 | Observer | ViewModels notificam as Views; a busca de motorista usa polling com `Timer` |
 | Composite | `AuthView` compõe as cenas de login e cadastro em abas |
 | Theme Extension | `AppSemanticColors` (`context.semanticColors`) |
@@ -95,9 +116,21 @@ flutter run
 cd packages/design_system/example && flutter run -d chrome   # catálogo do design system
 ```
 
-O app roda sem backend (servidores simulados). Conta de demonstração:
-`ana@fastmob.dev` / `123456`. Na aba **Criar conta**, qualquer e-mail novo
-funciona; `ana@fastmob.dev` mostra o erro de e-mail já cadastrado.
+O app roda sem backend (servidores simulados). Contas de demonstração (senha
+`123456`):
+
+| Conta | Tipo | Abre |
+| --- | --- | --- |
+| `ana@fastmob.dev` | Passageira | Home: pedir corrida |
+| `carlos@fastmob.dev` | Motorista | Área do motorista (sem carro: cadastre primeiro) |
+
+Na aba **Criar conta**, escolha "Quero viajar" ou "Quero dirigir"; qualquer
+e-mail novo funciona, e os dois acima mostram o erro de e-mail já cadastrado.
+
+**Roteiro do motorista:** entre como Carlos → "Cadastrar carro" → "Ficar
+online" → aceite a oferta → aba Eletropostos → abra um posto → "Cheguei ao
+eletroposto" → escolha os kWh → "Recarregar" → aba Conquistas para ver nível,
+missões e selos.
 
 Para usar a API real no login e no cadastro, troque `AppServices.mock()` por
 `AppServices.realAuth()` em `lib/main.dart`. O contrato está em
@@ -138,4 +171,4 @@ tem spec, plano e tarefas em `specs/NNN-nome/`. No Claude Code:
 /speckit-implement                         executa as tarefas
 ```
 
-Features entregues com esse fluxo: [001 Em viagem e Avaliação](specs/001-ride-trip-rating/spec.md) e [002 Design system separado + catálogo](specs/002-design-system-catalog/spec.md).
+Features entregues com esse fluxo: [001 Em viagem e Avaliação](specs/001-ride-trip-rating/spec.md), [002 Design system separado + catálogo](specs/002-design-system-catalog/spec.md) e [003 Modo motorista](specs/003-driver-mode/spec.md).

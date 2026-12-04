@@ -7,6 +7,7 @@ mesmos usados nos testes do app.
 | --- | --- |
 | [auth.md](auth.md) | Login, cadastro e perfil |
 | [rides.md](rides.md) | Corridas 100% elétricas: estimativa com CO₂ evitado, pedido, acompanhamento (motorista e bateria), cancelamento, histórico e avaliação |
+| [driver.md](driver.md) | Área do motorista: perfil, veículo, online/offline, ofertas de corrida, eletropostos, check-in, recarga com desconto e gamificação |
 
 ## Convenções
 

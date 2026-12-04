@@ -62,6 +62,7 @@ Grade de 4 pt: `xxs` 2 · `xs` 4 · `sm` 8 · `md` 12 · `lg` 16 · `xl` 24 ·
 | Marca | `FastMobLogo`, `BrandHeader` |
 | Ações e campos | `AppButton` (primary/secondary/text), `AppTextField`, `PasswordField` (com medidor de força), `AppSegmentedTabs`, `StarRating` |
 | Corrida | `RideOptionCard`, `LocationTile`, `DriverCard` (com bateria), `StatusChip`, `PriceText`, `BottomPanel`, `ImpactCard` |
+| Motorista | `LevelProgressCard` (nível, pontos verdes, desconto), `ChargingStationTile` (eletroposto com preço e desconto) |
 | Estrutura | `AppScaffold`, `AppAvatar`, `SectionHeader`, `Gap`, `StateView` |
 
 Todos aparecem na galeria: `packages/design_system/example`.
@@ -86,7 +87,7 @@ aproximadas; confira em openstreetmap.org antes de apresentar.
 | # | Tela | Estado | Componentes principais |
 | --- | --- | --- | --- |
 | 1 | Entrar (aba) | **Implementada** | `BrandHeader`, `AppSegmentedTabs`, `AppTextField`, `PasswordField`, `AppButton` |
-| 2 | Criar conta (aba) | **Implementada** | `AppTextField` (com máscara de celular), `PasswordField` com força, aceite dos termos |
+| 2 | Criar conta (aba) | **Implementada** | Escolha "Quero viajar / Quero dirigir" (`SegmentedButton`), `AppTextField` (com máscara de celular), `PasswordField` com força, aceite dos termos |
 | 3 | Home: destino | **Implementada** | `CityMap`, `BottomPanel`, `AppTextField`, `LocationTile`, `StatusChip` |
 | 4 | Home: escolher categoria | **Implementada** | `RideOptionCard`, CO₂ evitado, `AppButton` |
 | 5 | Confirmar corrida | **Implementada** | `CityMap`, `LocationTile`, `PriceText`, `ImpactCard`, `SegmentedButton` (pagamento) |
@@ -96,6 +97,12 @@ aproximadas; confira em openstreetmap.org antes de apresentar.
 | 9 | Avaliação | **Implementada** | `AppAvatar`, `StarRating`, `AppTextField` (comentário até 280), `PriceText`, `ImpactCard`, `AppButton`; volta à Home com aviso do CO₂ evitado |
 | 10 | Histórico | Prototipar | `LocationTile`, `PriceText`, total de CO₂ |
 | 11 | Perfil | Prototipar | `AppAvatar`, `ImpactCard` com o total evitado |
+| 12 | Motorista: Dirigir | **Implementada** | `CityMap` com eletropostos (pinos verdes), `StatusChip` online/offline, bateria, ganhos do dia, oferta com `LocationTile` e Aceitar/Recusar |
+| 13 | Motorista: Eletropostos | **Implementada** | `CityMap`, `ChargingStationTile` por distância, desconto do nível |
+| 14 | Eletroposto | **Implementada** | Mapa do posto, desconto (nível + parceiro), check-in, `Slider` de kWh, total com desconto, recibo (`ImpactCard`) |
+| 15 | Motorista: Conquistas | **Implementada** | `LevelProgressCard`, missões com barra de progresso, selos, regras dos pontos, tabela de níveis |
+| 16 | Motorista: Veículo | **Implementada** | `AppAvatar`, cartão do carro (placa, bateria, autonomia), números, Sair |
+| 17 | Cadastrar carro | **Implementada** | `DropdownButtonFormField` de modelos elétricos, placa Mercosul, cor, ano, `StatusChip` de bateria/autonomia |
 
 Cada cena segue o mesmo molde: `<cena>_view.dart`, `<cena>_view_model.dart`,
 `<cena>_factory.dart`, `<cena>_coordinator.dart` e um serviço injetado por

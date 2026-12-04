@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fastmob/shared/app_services.dart';
+import 'package:fastmob/shared/driver/driver_service.dart';
 import 'package:fastmob/shared/map/city_map.dart';
 import 'package:fastmob/shared/places/place.dart';
 import 'package:fastmob/shared/places/place_search.dart';
@@ -22,7 +23,10 @@ import 'package:flutter_test/flutter_test.dart';
 const testSession = UserSession(token: 't', name: 'Ana Ribeiro');
 
 /// Offline services without delays.
-AppServices testServices({RideService? rideService}) => AppServices(
+AppServices testServices({
+  RideService? rideService,
+  DriverService? driverService,
+}) => AppServices(
   serverLogin: const DefaultServerLogin(delay: Duration.zero),
   serverSignUp: const DefaultServerSignUp(delay: Duration.zero),
   placeSearch: const DefaultPlaceSearch(),
@@ -30,6 +34,7 @@ AppServices testServices({RideService? rideService}) => AppServices(
   rideService:
       rideService ??
       DefaultRideService(delay: Duration.zero, assignAfterPolls: 1),
+  driverService: driverService ?? DefaultDriverService(delay: Duration.zero),
 );
 
 /// No network tiles in tests.

@@ -35,7 +35,8 @@ O app consome este contrato em `ServerLoginReal`.
   "user": {
     "id": "usr_41a9",
     "name": "Ana Ribeiro",
-    "email": "ana@fastmob.dev"
+    "email": "ana@fastmob.dev",
+    "role": "passenger"
   }
 }
 ```
@@ -47,9 +48,14 @@ O app consome este contrato em `ServerLoginReal`.
 | `user.id` | string | Identificador da pessoa usuária. |
 | `user.name` | string | Nome a exibir. |
 | `user.email` | string | E-mail da conta. |
+| `user.role` | string | Tipo de conta: `passenger` (passageiro) ou `driver` (motorista). Ausente ou desconhecido = `passenger`. |
 
-O app hoje lê apenas `token` e `user.name`; os demais campos podem ser
-ignorados sem quebrar nada.
+O app lê `token`, `user.name` e `user.role`. O `role` decide a área que abre
+depois do login: passageiro vai para a Home (pedir corrida); motorista vai para
+a área do motorista ([driver.md](driver.md)).
+
+Contas do servidor simulado (`DefaultServerLogin`), senha `123456`:
+`ana@fastmob.dev` (passageira) e `carlos@fastmob.dev` (motorista).
 
 ### Responses de erro
 
@@ -90,7 +96,8 @@ este contrato em `ServerSignUpReal` (aba **Criar conta**).
   "name": "Bruno Costa",
   "email": "bruno@exemplo.com",
   "phone": "+5563999990000",
-  "password": "Eletrico#2026"
+  "password": "Eletrico#2026",
+  "role": "driver"
 }
 ```
 
@@ -100,6 +107,7 @@ este contrato em `ServerSignUpReal` (aba **Criar conta**).
 | `email` | string | Sim | E-mail único. |
 | `phone` | string | Sim | Celular em formato E.164 (`+55` + DDD + número). |
 | `password` | string | Sim | Mínimo de 8 caracteres. |
+| `role` | string | Sim | `passenger` ("Quero viajar", padrão) ou `driver` ("Quero dirigir"). |
 
 **Validação no app antes de enviar** (`SignUpViewModel`): nome e sobrenome;
 e-mail no formato `x@y.z`; celular com 11 dígitos (o campo aplica a máscara
@@ -119,8 +127,9 @@ Mesmo corpo do [login](#response--sucesso-200-ok).
 | `422` | `validation_failed` | Campo ausente ou inválido (veja `error.fields`). | “Confira os dados e tente de novo.” |
 | `5xx` | `internal_error` | Falha inesperada. | “Erro no servidor (`<status>`).” |
 
-No servidor simulado (`DefaultServerSignUp`), o e-mail `ana@fastmob.dev` já
-está em uso, para demonstrar o erro `409`.
+No servidor simulado (`DefaultServerSignUp`), os e-mails `ana@fastmob.dev` e
+`carlos@fastmob.dev` já estão em uso, para demonstrar o erro `409`. Ele devolve
+o mesmo `role` enviado.
 
 ## Perfil
 

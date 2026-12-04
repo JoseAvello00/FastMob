@@ -10,6 +10,7 @@ M (2–3 dias), G (uma semana ou mais).
 | --- | --- | --- |
 | 001 | Em viagem e Avaliação | [specs/001-ride-trip-rating](../specs/001-ride-trip-rating/spec.md) |
 | 002 | Design system separado + catálogo para desenvolvedores | [specs/002-design-system-catalog](../specs/002-design-system-catalog/spec.md) |
+| 003 | Modo motorista: contas separadas, cadastro do carro, eletropostos com desconto e gamificação | [specs/003-driver-mode](../specs/003-driver-mode/spec.md) |
 
 ## 1. Essenciais (o app parece "de verdade")
 

@@ -25,6 +25,7 @@ class SignUpViewModel extends ChangeNotifier with SafeNotifier {
   String _phone = '';
   String _password = '';
   bool _acceptedTerms = false;
+  UserRole _role = UserRole.passenger;
 
   bool _submitted = false;
   bool _isLoading = false;
@@ -33,6 +34,9 @@ class SignUpViewModel extends ChangeNotifier with SafeNotifier {
   UserSession? _session;
 
   bool get acceptedTerms => _acceptedTerms;
+
+  /// Kind of account being created; passenger unless the person picks driver.
+  UserRole get role => _role;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   UserSession? get session => _session;
@@ -94,6 +98,13 @@ class SignUpViewModel extends ChangeNotifier with SafeNotifier {
     _changed(SignUpField.password);
   }
 
+  void onRoleChanged(UserRole value) {
+    if (_isLoading) return;
+    _role = value;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   void onTermsChanged(bool value) {
     _acceptedTerms = value;
     _changed(SignUpField.terms);
@@ -117,13 +128,14 @@ class SignUpViewModel extends ChangeNotifier with SafeNotifier {
         email: _email.trim(),
         phoneDigits: phoneDigits(_phone),
         password: _password,
+        role: _role,
       ),
     );
 
     _isLoading = false;
     switch (result) {
-      case SignUpSuccess(:final token, :final userName):
-        _session = UserSession(token: token, name: userName);
+      case SignUpSuccess(:final token, :final userName, :final role):
+        _session = UserSession(token: token, name: userName, role: role);
       case SignUpFailure(:final message, :final field):
         if (field != null) {
           _serverErrors[field] = message;

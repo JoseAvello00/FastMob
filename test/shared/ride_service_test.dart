@@ -65,9 +65,10 @@ void main() {
         tripPolls: 2,
       );
       final draft = await draftTo(Palmas.places.first);
-      final ride =
-          (await service.requestRide(draft, PaymentMethod.pix) as RideSuccess)
-              .ride;
+      final ride = (await service.requestRide(
+        draft,
+        PaymentMethod.pix,
+      ) as RideSuccess).ride;
       return (service, ride, draft);
     }
 
