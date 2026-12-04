@@ -1,4 +1,4 @@
-package com.example.carteira_digital
+package dev.fastmob.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -68,7 +68,7 @@ consome como pacote local (`path: packages/design_system` no `pubspec.yaml`).
 
 ```sh
 # clonar o FastMob já com o design system
-git clone --recurse-submodules https://github.com/JoseAvello00/Mobile-2.git
+git clone --recurse-submodules https://github.com/JoseAvello00/FastMob.git
 
 # num clone que já existe (pasta packages/design_system vazia)
 git submodule update --init
@@ -111,8 +111,6 @@ os tiles.
 
 - **Android:** a permissão `INTERNET` já está no
   `android/app/src/main/AndroidManifest.xml`.
-- **macOS:** habilite “Outgoing Connections (Client)” no Xcode, ou adicione
-  `com.apple.security.network.client` aos entitlements.
 - A política de uso dos tiles do OpenStreetMap permite uso leve, como um
   projeto acadêmico. Para produção, troque `MapTiles.urlTemplate` por um
   provedor de tiles próprio.

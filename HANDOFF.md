@@ -58,11 +58,15 @@ Requisitos da disciplina:
   `C:\Users\jose0\OneDrive\Área de Trabalho\Mobile Projeto` (git, VS Code,
   pastas de plataforma). Atualizações vão direto para lá. `flutter_map`
   resolvido: 8.3.2; `latlong2` 0.9.1.
-- **Repositórios:** app em `JoseAvello00/Mobile-2`; design system em
+- **Repositórios:** app em `JoseAvello00/FastMob` (antes `Mobile-2`); design system em
   `JoseAvello00/fastmob-design-system`, embutido no app como **submódulo git**
   em `packages/design_system` (o `pubspec.yaml` usa `path`). Mudança no DS =
   commit + push dentro da pasta do submódulo, depois `git add
   packages/design_system` + commit na raiz. Clonar com `--recurse-submodules`.
+- **Plataformas:** Android, iOS e web (demonstração). As pastas de desktop
+  (`linux/`, `macos/`, `windows/`) foram removidas; se precisar, recrie com
+  `flutter create --platforms=windows .`. Identificador do app:
+  `dev.fastmob.app` (Android e iOS); nada mais de `carteira_digital`.
 - **Commits sem coautor do Claude** (pedido do usuário): nada de
   `Co-Authored-By: Claude` nem "Generated with Claude Code".
 - **Android no emulador:** o build Android falha com o “Á” do caminho. Use a
