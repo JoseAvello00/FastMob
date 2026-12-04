@@ -37,7 +37,8 @@ lib/
     confirm_ride/           # ConfirmRideScene
     searching_driver/       # SearchingDriverScene (procurando, a caminho, em viagem)
     rate_ride/              # RateRideScene (estrelas + comentário, ou pular)
-packages/design_system/     # design system independente + catálogo (example/)
+packages/design_system/     # SUBMÓDULO git: design system + catálogo (example/)
+                            # repositório: JoseAvello00/fastmob-design-system
 docs/
   api/                      # contrato da API: requests e responses
   design/tema.md            # tema, cores, componentes e lista de telas
@@ -58,12 +59,36 @@ test/                       # fakes.dart, shared/ e scenes/
 | Composite | `AuthView` compõe as cenas de login e cadastro em abas |
 | Theme Extension | `AppSemanticColors` (`context.semanticColors`) |
 
+## Design system como biblioteca (submódulo)
+
+O design system tem repositório próprio,
+[fastmob-design-system](https://github.com/JoseAvello00/fastmob-design-system),
+e entra no FastMob como **submódulo git** em `packages/design_system`. O app o
+consome como pacote local (`path: packages/design_system` no `pubspec.yaml`).
+
+```sh
+# clonar o FastMob já com o design system
+git clone --recurse-submodules https://github.com/JoseAvello00/Mobile-2.git
+
+# num clone que já existe (pasta packages/design_system vazia)
+git submodule update --init
+
+# trazer a versão mais nova do design system para o app
+git submodule update --remote packages/design_system
+git add packages/design_system && git commit -m "Update design system"
+```
+
+Para mudar um componente: edite dentro de `packages/design_system`, faça
+commit e push **lá dentro** (vai para o repositório do design system) e depois,
+na raiz, commite a nova versão do submódulo (`git add packages/design_system`).
+
 ## Executar
 
 No VS Code, abra a pasta e use **Run and Debug** → “FastMob (Chrome)” ou
 “Catálogo do design system (Chrome)”. Pelo terminal:
 
 ```sh
+git submodule update --init   # só na primeira vez
 flutter pub get
 flutter test
 flutter run

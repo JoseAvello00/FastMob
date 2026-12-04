@@ -58,6 +58,16 @@ Requisitos da disciplina:
   `C:\Users\jose0\OneDrive\Área de Trabalho\Mobile Projeto` (git, VS Code,
   pastas de plataforma). Atualizações vão direto para lá. `flutter_map`
   resolvido: 8.3.2; `latlong2` 0.9.1.
+- **Repositórios:** app em `JoseAvello00/Mobile-2`; design system em
+  `JoseAvello00/fastmob-design-system`, embutido no app como **submódulo git**
+  em `packages/design_system` (o `pubspec.yaml` usa `path`). Mudança no DS =
+  commit + push dentro da pasta do submódulo, depois `git add
+  packages/design_system` + commit na raiz. Clonar com `--recurse-submodules`.
+- **Commits sem coautor do Claude** (pedido do usuário): nada de
+  `Co-Authored-By: Claude` nem "Generated with Claude Code".
+- **Android no emulador:** o build Android falha com o “Á” do caminho. Use a
+  junção `C:\dev\FastMob` (aponta para a mesma pasta) para `flutter run` no
+  emulador `Flutter_Android_36`. Web e testes funcionam no caminho original.
 
 ## 4. Estado atual (Sprint 2 concluída)
 
@@ -107,7 +117,7 @@ Requisitos da disciplina:
 - `format.dart`: `formatEta`, `formatCo2`, `formatDistance`,
   `BrazilianPhoneFormatter`.
 
-### Design system (`packages/design_system`)
+### Design system (`packages/design_system`, submódulo de `fastmob-design-system`)
 
 Novos: `AppSegmentedTabs`, `ImpactCard`, `StarRating` (cor `semanticColors.star`,
 Keys `star_1`…`star_5`); `DriverCard.batteryPercent`; tema com
