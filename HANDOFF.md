@@ -45,7 +45,7 @@ Requisitos da disciplina:
   specify → plan → tasks → implement.
 - `flutter analyze` **trava** neste caminho (bug do servidor LSP com o “Á” de
   “Área de Trabalho”). Use **`dart analyze`**, que funciona.
-- Código morto da “carteira” **removido** (feature 002): o design system é
+- Código morto do app antigo **removido** (feature 002): o design system é
   independente, `dart analyze` limpo e testes verdes sozinho.
 - Em testes, a fonte padrão desenha cada letra com 1 em de largura: o catálogo
   testa em 360 px e pega estouros que no aparelho seriam raros. Foi assim que
@@ -66,7 +66,7 @@ Requisitos da disciplina:
 - **Plataformas:** Android, iOS e web (demonstração). As pastas de desktop
   (`linux/`, `macos/`, `windows/`) foram removidas; se precisar, recrie com
   `flutter create --platforms=windows .`. Identificador do app:
-  `dev.fastmob.app` (Android e iOS); nada mais de `carteira_digital`.
+  `dev.fastmob.app` (Android e iOS); catálogo do DS: `dev.fastmob.design_system_catalog`.
 - **Commits sem coautor do Claude** (pedido do usuário): nada de
   `Co-Authored-By: Claude` nem "Generated with Claude Code".
 - **Android no emulador:** o build Android falha com o “Á” do caminho. Use a
@@ -192,7 +192,7 @@ telas com mapa pulsante ou spinner.
 
 Lista completa e priorizada em [docs/roadmap.md](docs/roadmap.md).
 
-1. ~~Apagar o código morto “carteira”~~ (feito: `specs/002-design-system-catalog`).
+1. ~~Apagar o código morto do app antigo~~ (feito: `specs/002-design-system-catalog`).
 2. ~~Tela **Em viagem** e **Avaliação**~~ (feito: `specs/001-ride-trip-rating`).
 3. **Histórico** e **Perfil** com total de CO₂ evitado (pode reusar
    `StarRating` somente leitura).
